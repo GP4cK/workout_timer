@@ -80,6 +80,20 @@ Future<void> openTabataForm(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Opens the app settings from Home.
+Future<void> openSettings(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Settings'));
+  await tester.pumpAndSettle();
+}
+
+/// Sets the Get Ready duration through the settings screen, then returns Home.
+Future<void> setGetReady(WidgetTester tester, int seconds) async {
+  await openSettings(tester);
+  await enterField(tester, 'Get Ready (s)', '$seconds');
+  await tester.tap(find.text('Save'));
+  await tester.pumpAndSettle();
+}
+
 Future<void> enterField(WidgetTester tester, String label, String text) async {
   await tester.enterText(find.widgetWithText(TextFormField, label), text);
   await tester.pump();
