@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'cues/cue_player.dart';
 import 'home/home_screen.dart';
 import 'run/run_keep_alive.dart';
+import 'theme.dart';
 import 'workout/workout_store.dart';
 
 /// The app, built from its injectable dependencies so tests can swap in fake
@@ -32,9 +33,7 @@ class WorkoutTimerApp extends StatelessWidget {
       keepAlive: keepAlive,
       child: MaterialApp(
         title: 'Workout Timer',
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFFF621F)),
-        ),
+        theme: appTheme,
         home: const HomeScreen(),
       ),
     );
