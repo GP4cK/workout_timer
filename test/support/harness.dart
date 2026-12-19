@@ -33,10 +33,10 @@ class TestApp {
   final WorkoutStore store;
   final RecordingCuePlayer cuePlayer;
 
-  Future<void> pump(WidgetTester tester) async {
+  Future<void> pump(WidgetTester tester, {Size screen = phoneScreen}) async {
     // A portrait phone screen (the app is portrait only).
-    tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3;
+    tester.view.physicalSize = screen * 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       WorkoutTimerApp(
@@ -50,10 +50,19 @@ class TestApp {
   }
 }
 
-/// Launches the app with fresh fakes.
-Future<TestApp> launchApp(WidgetTester tester) async {
+/// A typical portrait phone, in logical pixels.
+const phoneScreen = Size(360, 780);
+
+/// A small portrait phone, in logical pixels.
+const smallPhoneScreen = Size(360, 640);
+
+/// Launches the app with fresh fakes on a [screen] of the given logical size.
+Future<TestApp> launchApp(
+  WidgetTester tester, {
+  Size screen = phoneScreen,
+}) async {
   final app = TestApp();
-  await app.pump(tester);
+  await app.pump(tester, screen: screen);
   return app;
 }
 
@@ -73,7 +82,15 @@ Future<void> createTabata(
   if (workSeconds != null) await enterField(tester, 'Work (s)', '$workSeconds');
   if (restSeconds != null) await enterField(tester, 'Rest (s)', '$restSeconds');
   if (rounds != null) await enterField(tester, 'Rounds', '$rounds');
+  await tester.scrollUntilVisible(
+    find.text('Save'),
+    200,
+    scrollable: find
+        .descendant(of: find.byType(Form), matching: find.byType(Scrollable))
+        .first,
+  );
   await tester.ensureVisible(find.text('Save'));
+  await tester.pumpAndSettle();
   await tester.tap(find.text('Save'));
   await tester.pumpAndSettle();
 }
@@ -114,6 +131,11 @@ Future<void> startWorkout(WidgetTester tester, String name) async {
 /// Advances fake time by [seconds] (may be fractional).
 Future<void> elapse(WidgetTester tester, num seconds) =>
     tester.pump(Duration(milliseconds: (seconds * 1000).round()));
+
+/// Finds [finder] on the run screen only (Home may still be on screen while
+/// the run screen's route transition plays).
+Finder onRunScreen(Finder finder) =>
+    find.descendant(of: find.byKey(const Key('run-screen')), matching: finder);
 
 /// The full-screen phase colour currently shown on the run screen.
 Color runScreenColour(WidgetTester tester) => tester
