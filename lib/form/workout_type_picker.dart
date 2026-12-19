@@ -8,17 +8,18 @@ import 'form_intent.dart';
 import 'rounds_form.dart';
 import 'tabata_form.dart';
 
-/// First step of creating a Workout: choose its Workout Type.
-/// Pops with the saved Workout, or null if the athlete backed out.
-class WorkoutTypePicker extends StatelessWidget {
-  const WorkoutTypePicker({super.key});
+/// First step of creating a Workout: a bottom sheet to choose its Workout
+/// Type. Completes with the chosen type, or null if the athlete dismissed it.
+Future<WorkoutParams?> pickWorkoutType(BuildContext context) =>
+    showModalBottomSheet<WorkoutParams>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (_) => const _WorkoutTypeSheet(),
+    );
 
-  Future<void> _open(BuildContext context, Widget form) async {
-    final saved = await Navigator.of(
-      context,
-    ).push<Workout>(MaterialPageRoute(builder: (_) => form));
-    if (saved != null && context.mounted) Navigator.of(context).pop(saved);
-  }
+class _WorkoutTypeSheet extends StatelessWidget {
+  const _WorkoutTypeSheet();
 
   /// The Workout Types, in the order offered.
   static const _types = <WorkoutParams>[
@@ -30,18 +31,28 @@ class WorkoutTypePicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('New Workout')),
-      body: ListView(
-        children: [
-          for (final type in _types)
-            ListTile(
-              title: Text(WorkoutTypeDisplay.of(type).label),
-              subtitle: Text(WorkoutTypeDisplay.of(type).description),
-              onTap: () =>
-                  _open(context, workoutForm(type, const CreateWorkout())),
+    return SafeArea(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                'New Workout',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
             ),
-        ],
+            for (final type in _types)
+              ListTile(
+                title: Text(WorkoutTypeDisplay.of(type).label),
+                subtitle: Text(WorkoutTypeDisplay.of(type).description),
+                onTap: () => Navigator.of(context).pop(type),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
       ),
     );
   }

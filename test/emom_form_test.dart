@@ -60,8 +60,6 @@ void main() {
 
       await tester.pageBack();
       await tester.pumpAndSettle();
-      await tester.pageBack();
-      await tester.pumpAndSettle();
       expect(find.textContaining('No Workouts yet'), findsOneWidget);
     });
   }

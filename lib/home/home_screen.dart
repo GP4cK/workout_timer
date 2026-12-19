@@ -48,8 +48,12 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _create() async {
+    final type = await pickWorkoutType(context);
+    if (type == null || !mounted) return;
     await Navigator.of(context).push<Workout>(
-      MaterialPageRoute(builder: (_) => const WorkoutTypePicker()),
+      MaterialPageRoute(
+        builder: (_) => workoutForm(type, const CreateWorkout()),
+      ),
     );
     await _reload();
   }
