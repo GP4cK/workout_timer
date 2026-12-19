@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../workout/workout.dart';
+import 'emom_form.dart';
 import 'tabata_form.dart';
 
 /// First step of creating a Workout: choose its Workout Type.
@@ -21,7 +22,11 @@ class WorkoutTypePicker extends StatelessWidget {
       appBar: AppBar(title: const Text('New Workout')),
       body: ListView(
         children: [
-          const ListTile(title: Text('EMOM'), enabled: false),
+          ListTile(
+            title: const Text('EMOM'),
+            subtitle: const Text('A new Round every minute'),
+            onTap: () => _open(context, const EmomForm()),
+          ),
           ListTile(
             title: const Text('Tabata'),
             subtitle: const Text('Work and rest alternating'),

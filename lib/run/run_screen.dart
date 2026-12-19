@@ -134,7 +134,8 @@ class _RunView extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
-                              'ROUND',
+                              // An EMOM Round is a minute.
+                              workout.params is EmomParams ? 'MINUTE' : 'ROUND',
                               style: text(16).copyWith(letterSpacing: 2),
                             ),
                             Flexible(

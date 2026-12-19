@@ -68,6 +68,7 @@ class WorkoutRun {
 
   int? get _totalRounds => switch (workout.params) {
     TabataParams(:final rounds) => rounds,
+    EmomParams(:final minutes) => minutes,
   };
 
   RunState stateAt(DateTime now) {
@@ -171,5 +172,9 @@ List<_Interval> _timelineOf(WorkoutParams params) => switch (params) {
       // No rest after the final Round.
       if (r < rounds) _Interval(RunPhase.rest, r, rest),
     ],
+  ],
+  EmomParams(:final minutes) => [
+    for (var r = 1; r <= minutes; r++)
+      _Interval(RunPhase.work, r, EmomParams.round),
   ],
 };
