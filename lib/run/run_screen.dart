@@ -12,9 +12,10 @@ import 'workout_run.dart';
 
 /// Runs a Workout full-screen.
 class RunScreen extends StatefulWidget {
-  const RunScreen({super.key, required this.workout});
+  const RunScreen({super.key, required this.workout, required this.getReady});
 
   final Workout workout;
+  final Duration getReady;
 
   @override
   State<RunScreen> createState() => _RunScreenState();
@@ -39,6 +40,7 @@ class _RunScreenState extends State<RunScreen> {
     _run = WorkoutRun(
       workout: widget.workout,
       startedAt: _services.clock.now(),
+      getReady: widget.getReady,
     );
     _cuesPlayedUpTo = _run.startedAt;
     _ticker = Timer.periodic(_refresh, (_) => _tick());
