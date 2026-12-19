@@ -51,7 +51,17 @@ class _HomeScreenState extends State<HomeScreen> {
         _ => ListView(
           children: [
             for (final w in workouts)
-              ListTile(title: Text(w.name), onTap: () => _start(w)),
+              ListTile(
+                title: Text(w.name),
+                subtitle: w.notes.isEmpty
+                    ? null
+                    : Text(
+                        w.notes,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                onTap: () => _start(w),
+              ),
           ],
         ),
       },
