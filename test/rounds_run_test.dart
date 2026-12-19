@@ -189,4 +189,23 @@ void main() {
     expect(find.text('0:00'), findsOneWidget);
     expectRound(2, of: 3);
   });
+
+  testWidgets('a Rounds Workout with a target of 2 ends on the tap that ends '
+      'the 2nd Round\'s work, with no rest', (tester) async {
+    await launchApp(tester);
+    await createRounds(tester, restSeconds: 10, targetRounds: 2);
+    await startWorkout(tester, 'Rounds × 2 · 10s rest');
+    await elapse(tester, 5 + 20);
+    await tapAnywhere(tester);
+    await elapse(tester, 10 + 15);
+    expectRound(2, of: 2);
+
+    await tapAnywhere(tester);
+
+    expect(find.text('REST'), findsNothing);
+    expect(find.text('Total time'), findsOneWidget);
+    expect(find.text('0:45'), findsOneWidget);
+    expect(find.text('Rounds completed'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
+  });
 }

@@ -332,7 +332,12 @@ class _Rounds extends _Pattern {
         current
           ..end = at
           ..completed = true;
-        phases.add(_Phase(RunPhase.rest, current.round, at, params.rest));
+        phases.add(
+          // No rest after the target Round.
+          current.round == params.targetRounds
+              ? _Phase(RunPhase.done, current.round, at)
+              : _Phase(RunPhase.rest, current.round, at, params.rest),
+        );
       case RunCommand.undo:
         // Drop the rest the tap started and carry on with the Round's work.
         phases.removeLast();
