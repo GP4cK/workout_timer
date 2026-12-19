@@ -85,6 +85,17 @@ Future<void> enterField(WidgetTester tester, String label, String text) async {
   await tester.pump();
 }
 
+/// The text currently in the form field labelled [label].
+String fieldText(WidgetTester tester, String label) => tester
+    .widget<EditableText>(
+      find.descendant(
+        of: find.widgetWithText(TextFormField, label),
+        matching: find.byType(EditableText),
+      ),
+    )
+    .controller
+    .text;
+
 /// Taps a Workout on Home to start it. The run starts at the current fake
 /// instant; the route transition does not delay it.
 Future<void> startWorkout(WidgetTester tester, String name) async {
