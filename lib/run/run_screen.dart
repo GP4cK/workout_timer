@@ -266,7 +266,10 @@ class _ActionBand extends StatelessWidget {
   final ValueChanged<RunCommand> onCommand;
 
   /// The band's buttons, in the order they are shown.
-  static const _buttons = [(RunCommand.skipRest, 'SKIP REST')];
+  static const _buttons = [
+    (RunCommand.undo, 'UNDO'),
+    (RunCommand.skipRest, 'SKIP REST'),
+  ];
 
   @override
   Widget build(BuildContext context) {

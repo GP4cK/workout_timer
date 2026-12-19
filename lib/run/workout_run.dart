@@ -7,6 +7,9 @@ enum RunCommand {
   /// Tapping anywhere on the screen: ends a Round's work.
   tap,
 
+  /// Takes back the last tap, as if it never happened.
+  undo,
+
   /// Ends the rest early and starts the next Round now.
   skipRest,
 }
@@ -310,7 +313,7 @@ class _Rounds extends _Pattern {
   @override
   Set<RunCommand> available(_Phase current) => switch (current.phase) {
     RunPhase.work => const {RunCommand.tap},
-    RunPhase.rest => const {RunCommand.skipRest},
+    RunPhase.rest => const {RunCommand.undo, RunCommand.skipRest},
     _ => const {},
   };
 
@@ -323,6 +326,12 @@ class _Rounds extends _Pattern {
           ..end = at
           ..completed = true;
         phases.add(_Phase(RunPhase.rest, current.round, at, params.rest));
+      case RunCommand.undo:
+        // Drop the rest the tap started and carry on with the Round's work.
+        phases.removeLast();
+        phases.last
+          ..end = null
+          ..completed = false;
       case RunCommand.skipRest:
         current.end = at;
         phases.add(_Phase(RunPhase.work, current.round + 1, at));
