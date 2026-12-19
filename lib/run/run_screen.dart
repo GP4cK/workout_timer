@@ -55,8 +55,13 @@ class _RunScreenState extends State<RunScreen> {
 
   void _playCuesUpTo(DateTime now) {
     if (!now.isAfter(_cuesPlayedUpTo)) return;
+    _play(_run.cuesBetween(_cuesPlayedUpTo, now));
+    _cuesPlayedUpTo = now;
+  }
+
+  void _play(List<Cue> cues) {
     final player = _services.cuePlayer;
-    for (final cue in _run.cuesBetween(_cuesPlayedUpTo, now)) {
+    for (final cue in cues) {
       switch (cue) {
         case Cue.countdownTick:
           player.countdownTick();
@@ -66,7 +71,15 @@ class _RunScreenState extends State<RunScreen> {
           player.end();
       }
     }
-    _cuesPlayedUpTo = now;
+  }
+
+  /// Gives [command] to the run now, with the cues it causes.
+  void _command(RunCommand command) {
+    final now = _services.clock.now();
+    _playCuesUpTo(now);
+    _play(_run.perform(command, now));
+    setState(() {});
+    if (_run.stateAt(now).isDone) _ticker?.cancel();
   }
 
   @override
@@ -79,7 +92,12 @@ class _RunScreenState extends State<RunScreen> {
   Widget build(BuildContext context) {
     final state = _run.stateAt(_services.clock.now());
     if (state.isDone) return EndView(workout: widget.workout, state: state);
-    return _RunView(workout: widget.workout, state: state, onStop: _stop);
+    return _RunView(
+      workout: widget.workout,
+      state: state,
+      onCommand: _command,
+      onStop: _stop,
+    );
   }
 
   /// Abandons the run: no more cues or updates, even while the screen is
@@ -97,11 +115,13 @@ class _RunView extends StatelessWidget {
   const _RunView({
     required this.workout,
     required this.state,
+    required this.onCommand,
     required this.onStop,
   });
 
   final Workout workout;
   final RunState state;
+  final ValueChanged<RunCommand> onCommand;
   final VoidCallback onStop;
 
   @override
@@ -118,78 +138,100 @@ class _RunView extends StatelessWidget {
       body: Column(
         children: [
           Expanded(
-            child: SafeArea(
-              bottom: false,
-              child: Stack(
-                children: [
-                  Column(
-                    children: [
-                      const SizedBox(height: 12),
-                      Text(
-                        _phaseLabel(state.phase),
-                        style: text(24, FontWeight.w900),
-                      ),
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              'ROUND',
-                              style: text(16).copyWith(letterSpacing: 2),
-                            ),
-                            Flexible(
-                              child: FittedBox(
-                                child: Text(
-                                  '${state.round}',
-                                  style: text(160, FontWeight.w900),
+            // The whole area above the band is the tap target.
+            child: GestureDetector(
+              key: const Key('tap-target'),
+              behavior: HitTestBehavior.opaque,
+              onTap: state.available.contains(RunCommand.tap)
+                  ? () => onCommand(RunCommand.tap)
+                  : null,
+              child: SafeArea(
+                bottom: false,
+                child: Stack(
+                  children: [
+                    Column(
+                      children: [
+                        const SizedBox(height: 12),
+                        Text(
+                          _phaseLabel(state.phase),
+                          style: text(24, FontWeight.w900),
+                        ),
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'ROUND',
+                                style: text(16).copyWith(letterSpacing: 2),
+                              ),
+                              Flexible(
+                                child: FittedBox(
+                                  child: Text(
+                                    '${state.round}',
+                                    style: text(160, FontWeight.w900),
+                                  ),
                                 ),
                               ),
-                            ),
-                            if (state.totalRounds case final total?)
-                              Text('of $total', style: text(24)),
-                          ],
+                              if (state.totalRounds case final total?)
+                                Text('of $total', style: text(24)),
+                            ],
+                          ),
                         ),
-                      ),
-                      Divider(
-                        color: fg.withValues(alpha: 0.4),
-                        indent: 32,
-                        endIndent: 32,
-                        thickness: 2,
-                      ),
-                      Expanded(
-                        flex: 2,
-                        child: Column(
-                          children: [
-                            Expanded(
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                ),
-                                child: BigClock(
-                                  state.clockCountsUp
-                                      ? formatElapsed(state.clock)
-                                      : formatRemaining(state.clock),
-                                  color: fg,
+                        Divider(
+                          color: fg.withValues(alpha: 0.4),
+                          indent: 32,
+                          endIndent: 32,
+                          thickness: 2,
+                        ),
+                        Expanded(
+                          flex: 2,
+                          child: Column(
+                            children: [
+                              Expanded(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
+                                  child: BigClock(
+                                    state.clockCountsUp
+                                        ? formatElapsed(state.clock)
+                                        : formatRemaining(state.clock),
+                                    color: fg,
+                                  ),
                                 ),
                               ),
-                            ),
-                            if (workout.notes.isNotEmpty)
-                              _Notes(workout.notes, color: fg),
-                          ],
+                              if (_tapHint(workout.params, state)
+                                  case final hint?)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: Text(
+                                    hint,
+                                    style: text(
+                                      13,
+                                    ).copyWith(letterSpacing: 1.5),
+                                  ),
+                                ),
+                              if (workout.notes.isNotEmpty)
+                                _Notes(workout.notes, color: fg),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  Positioned(
-                    left: 4,
-                    top: 4,
-                    child: IconButton(
-                      tooltip: 'Stop',
-                      icon: Icon(Icons.close, color: fg.withValues(alpha: 0.7)),
-                      onPressed: () => _confirmStop(context, onStop),
+                      ],
                     ),
-                  ),
-                ],
+                    Positioned(
+                      left: 4,
+                      top: 4,
+                      child: IconButton(
+                        tooltip: 'Stop',
+                        icon: Icon(
+                          Icons.close,
+                          color: fg.withValues(alpha: 0.7),
+                        ),
+                        onPressed: () => _confirmStop(context, onStop),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -262,6 +304,15 @@ Future<void> _confirmStop(BuildContext context, VoidCallback onStop) async {
     ),
   );
   if (stop == true && context.mounted) onStop();
+}
+
+/// What tapping the screen does, while it does something.
+String? _tapHint(WorkoutParams params, RunState state) {
+  if (!state.available.contains(RunCommand.tap)) return null;
+  return switch (params) {
+    RoundsParams() => 'TAP ANYWHERE WHEN ROUND IS DONE',
+    _ => null,
+  };
 }
 
 String _phaseLabel(RunPhase phase) => switch (phase) {

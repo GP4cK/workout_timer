@@ -191,6 +191,20 @@ Future<void> elapse(WidgetTester tester, num seconds) =>
 Finder onRunScreen(Finder finder) =>
     find.descendant(of: find.byKey(const Key('run-screen')), matching: finder);
 
+/// Taps the middle of the run screen, as an athlete hitting it with a
+/// knuckle would.
+Future<void> tapAnywhere(WidgetTester tester) async {
+  await tester.tapAt(tester.getCenter(find.byKey(const Key('run-screen'))));
+  await tester.pump();
+}
+
+/// Expects the run screen's counter to show Round [round] of [of].
+void expectRound(int round, {required int of}) {
+  expect(find.text('ROUND'), findsOneWidget);
+  expect(find.text('$round'), findsOneWidget);
+  expect(find.text('of $of'), findsOneWidget);
+}
+
 /// The full-screen phase colour currently shown on the run screen.
 Color runScreenColour(WidgetTester tester) => tester
     .widget<Scaffold>(find.byKey(const Key('run-screen')))

@@ -157,9 +157,3 @@ void main() {
     expect(find.text('Workouts'), findsOneWidget);
   });
 }
-
-void expectRound(int round, {required int of}) {
-  expect(find.text('ROUND'), findsOneWidget);
-  expect(find.text('$round'), findsOneWidget);
-  expect(find.text('of $of'), findsOneWidget);
-}
