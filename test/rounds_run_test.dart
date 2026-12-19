@@ -41,6 +41,7 @@ void main() {
     expect(runScreenColour(tester), yellow);
     expect(find.text('0:00'), findsOneWidget);
     expectRound(2, of: 3);
+    expect(find.text('Last Round 1:15'), findsOneWidget);
 
     await elapse(tester, 42);
     expect(find.text('0:42'), findsOneWidget);
