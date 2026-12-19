@@ -25,16 +25,13 @@ class RecordingCuePlayer implements CuePlayer {
   void end() => cues.add(RecordedCue.end);
 }
 
-/// Stands in for the platform keep-alive: remembers whether a run is
-/// currently being kept alive, and for which Workout.
+/// Records whether the run has asked to keep the screen awake.
 class FakeRunKeepAlive implements RunKeepAlive {
   bool isActive = false;
-  String? workoutName;
 
   @override
-  Future<void> start({required String workoutName}) async {
+  Future<void> start() async {
     isActive = true;
-    this.workoutName = workoutName;
   }
 
   @override

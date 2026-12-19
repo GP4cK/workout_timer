@@ -4,8 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/harness.dart';
 
 void main() {
-  testWidgets('starting a Workout keeps the run alive, named after the '
-      'Workout', (tester) async {
+  testWidgets('starting a Workout keeps the screen awake', (tester) async {
     final app = await launchApp(tester);
     await createTabata(tester);
     expect(app.keepAlive.isActive, isFalse);
@@ -13,7 +12,6 @@ void main() {
     await startWorkout(tester, 'Tabata 20/10 × 8');
 
     expect(app.keepAlive.isActive, isTrue);
-    expect(app.keepAlive.workoutName, 'Tabata 20/10 × 8');
   });
 
   testWidgets('the phone returns to normal as soon as the run ends', (
@@ -32,7 +30,7 @@ void main() {
     expect(app.keepAlive.isActive, isFalse);
   });
 
-  testWidgets('cancelling Stop keeps the run alive; confirming Stop returns '
+  testWidgets('cancelling Stop keeps the screen awake; confirming Stop returns '
       'the phone to normal', (tester) async {
     final app = await launchApp(tester);
     await createTabata(tester);

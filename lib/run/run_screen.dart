@@ -45,7 +45,7 @@ class _RunScreenState extends State<RunScreen> {
       getReady: widget.getReady,
     );
     _cuesPlayedUpTo = _run.startedAt;
-    unawaited(_services.keepAlive.start(workoutName: widget.workout.name));
+    unawaited(_services.keepAlive.start());
     _ticker = Timer.periodic(_refresh, (_) => _tick());
   }
 
