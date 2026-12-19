@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/emom.dart';
 import 'support/harness.dart';
 
 void main() {
@@ -217,6 +218,31 @@ void main() {
 
     expect(find.text('Copy'), findsNothing);
     expect(find.text('Original'), findsOneWidget);
+  });
+
+  testWidgets('Edit and Duplicate work for an EMOM too', (tester) async {
+    await launchApp(tester);
+    await createEmom(tester, minutes: 5);
+
+    await chooseFromWorkoutMenu(tester, 'EMOM 5 min', 'Edit');
+    expect(find.text('Edit EMOM'), findsOneWidget);
+    expect(fieldText(tester, 'Minutes'), '5');
+    await enterField(tester, 'Minutes', '30');
+    await enterField(tester, 'Notes', 'Rep ladder');
+    await saveForm(tester);
+
+    expect(find.text('EMOM 30 min'), findsOneWidget);
+    expect(find.text('EMOM 5 min'), findsNothing);
+
+    await chooseFromWorkoutMenu(tester, 'EMOM 30 min', 'Duplicate');
+    expect(find.text('Duplicate EMOM'), findsOneWidget);
+    expect(fieldText(tester, 'Minutes'), '30');
+    expect(fieldText(tester, 'Notes'), 'Rep ladder');
+    await enterField(tester, 'Minutes', '12');
+    await saveForm(tester);
+
+    expect(find.text('EMOM 30 min'), findsOneWidget);
+    expect(find.text('EMOM 12 min'), findsOneWidget);
   });
 
   testWidgets('tapping the row body still starts the Workout', (tester) async {
