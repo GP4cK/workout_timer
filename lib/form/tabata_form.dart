@@ -4,11 +4,15 @@ import 'package:flutter/services.dart';
 import '../app.dart';
 import '../format.dart';
 import '../workout/workout.dart';
+import 'form_intent.dart';
 import 'name_and_notes.dart';
 
-/// Creates a Tabata. Pops with the saved Workout.
+/// Creates, edits or duplicates a Tabata, depending on [intent]. Pops with
+/// the saved Workout.
 class TabataForm extends StatefulWidget {
-  const TabataForm({super.key});
+  const TabataForm({super.key, this.intent = const CreateWorkout()});
+
+  final WorkoutFormIntent intent;
 
   @override
   State<TabataForm> createState() => _TabataFormState();
@@ -18,10 +22,11 @@ class _TabataFormState extends State<TabataForm> {
   static const _defaults = TabataParams();
 
   final _formKey = GlobalKey<FormState>();
-  late final _work = TextEditingController(text: '${_defaults.work.inSeconds}');
-  late final _rest = TextEditingController(text: '${_defaults.rest.inSeconds}');
-  late final _rounds = TextEditingController(text: '${_defaults.rounds}');
-  late final _details = NameAndNotesController(name: _defaults.automaticName);
+  late final _initial = widget.intent.initialParams(_defaults);
+  late final _work = TextEditingController(text: '${_initial.work.inSeconds}');
+  late final _rest = TextEditingController(text: '${_initial.rest.inSeconds}');
+  late final _rounds = TextEditingController(text: '${_initial.rounds}');
+  late final _details = widget.intent.initialNameAndNotes(_defaults);
 
   @override
   void dispose() {
@@ -48,13 +53,10 @@ class _TabataFormState extends State<TabataForm> {
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     final services = AppServices.of(context);
-    final params = _params!;
-    final workout = Workout(
-      id: newWorkoutId(services.clock.now()),
-      name: _details.nameToSave(params.automaticName),
-      hasAutomaticName: _details.hasAutomaticName,
-      notes: _details.notesToSave,
-      params: params,
+    final workout = widget.intent.toSave(
+      params: _params!,
+      details: _details,
+      now: services.clock.now(),
     );
     await services.store.save(workout);
     if (mounted) Navigator.of(context).pop(workout);
@@ -69,7 +71,7 @@ class _TabataFormState extends State<TabataForm> {
   Widget build(BuildContext context) {
     final params = _params;
     return Scaffold(
-      appBar: AppBar(title: const Text('Tabata')),
+      appBar: AppBar(title: Text(widget.intent.title('Tabata'))),
       body: Form(
         key: _formKey,
         child: ListView(

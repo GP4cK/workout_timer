@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../workout/workout.dart';
+import 'form_intent.dart';
 import 'tabata_form.dart';
 
 /// First step of creating a Workout: choose its Workout Type.
@@ -34,3 +35,9 @@ class WorkoutTypePicker extends StatelessWidget {
     );
   }
 }
+
+/// The form of [intent]'s saved Workout's Workout Type, filled from it.
+Widget savedWorkoutForm(FromSavedWorkout intent) =>
+    switch (intent.original.params) {
+      TabataParams() => TabataForm(intent: intent),
+    };

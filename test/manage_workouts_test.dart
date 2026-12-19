@@ -67,6 +67,84 @@ void main() {
     expect(find.textContaining('No Workouts yet'), findsOneWidget);
   });
 
+  testWidgets('Edit opens the form filled from the Workout and saving updates '
+      'it in place', (tester) async {
+    await launchApp(tester);
+    await createTabata(tester, name: 'Before', notes: 'Old notes');
+    await createTabata(tester, name: 'Other');
+
+    await chooseFromWorkoutMenu(tester, 'Before', 'Edit');
+    expect(fieldText(tester, 'Name'), 'Before');
+    expect(fieldText(tester, 'Notes'), 'Old notes');
+    expect(fieldText(tester, 'Work (s)'), '20');
+    expect(fieldText(tester, 'Rest (s)'), '10');
+    expect(fieldText(tester, 'Rounds'), '8');
+
+    await enterField(tester, 'Name', 'After');
+    await enterField(tester, 'Notes', 'New notes');
+    await enterField(tester, 'Work (s)', '40');
+    await enterField(tester, 'Rest (s)', '20');
+    await enterField(tester, 'Rounds', '10');
+    await saveForm(tester);
+
+    expect(find.text('Before'), findsNothing);
+    expect(find.text('After'), findsOneWidget);
+    expect(find.text('New notes'), findsOneWidget);
+    expect(find.text('Old notes'), findsNothing);
+    expect(
+      tester.getTopLeft(find.text('After')).dy,
+      lessThan(tester.getTopLeft(find.text('Other')).dy),
+      reason: 'updated in place, not moved to the end',
+    );
+
+    await chooseFromWorkoutMenu(tester, 'After', 'Edit');
+    expect(fieldText(tester, 'Work (s)'), '40');
+    expect(fieldText(tester, 'Rest (s)'), '20');
+    expect(fieldText(tester, 'Rounds'), '10');
+  });
+
+  testWidgets('editing the parameters of a Workout with its automatic name '
+      'updates the name', (tester) async {
+    await launchApp(tester);
+    await createTabata(tester);
+
+    await chooseFromWorkoutMenu(tester, 'Tabata 20/10 × 8', 'Edit');
+    await enterField(tester, 'Rounds', '10');
+    await saveForm(tester);
+
+    expect(find.text('Tabata 20/10 × 10'), findsOneWidget);
+    expect(find.text('Tabata 20/10 × 8'), findsNothing);
+  });
+
+  testWidgets('Edit shows the Workout Type but offers no way to change it', (
+    tester,
+  ) async {
+    await launchApp(tester);
+    await createTabata(tester, name: 'Arm + core carver');
+
+    await chooseFromWorkoutMenu(tester, 'Arm + core carver', 'Edit');
+
+    expect(find.text('Edit Tabata'), findsOneWidget);
+    for (final otherType in ['EMOM', 'AMRAP']) {
+      expect(find.textContaining(otherType), findsNothing);
+    }
+  });
+
+  testWidgets('backing out of Edit leaves the Workout unchanged', (
+    tester,
+  ) async {
+    await launchApp(tester);
+    await createTabata(tester, name: 'Arm + core carver');
+
+    await chooseFromWorkoutMenu(tester, 'Arm + core carver', 'Edit');
+    await enterField(tester, 'Name', 'Changed');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Arm + core carver'), findsOneWidget);
+    expect(find.text('Changed'), findsNothing);
+  });
+
   testWidgets('tapping the row body still starts the Workout', (tester) async {
     await launchApp(tester);
     await createTabata(tester, name: 'Arm + core carver');

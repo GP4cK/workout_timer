@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app.dart';
+import '../form/form_intent.dart';
 import '../form/workout_type_picker.dart';
 import '../run/run_screen.dart';
 import '../workout/workout.dart';
@@ -43,11 +44,19 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _act(_RowAction action, Workout workout) async {
     switch (action) {
       case _RowAction.edit:
+        await _openForm(EditWorkout(workout));
       case _RowAction.duplicate:
-        break;
+        await _openForm(DuplicateWorkout(workout));
       case _RowAction.delete:
         await _delete(workout);
     }
+  }
+
+  Future<void> _openForm(FromSavedWorkout intent) async {
+    await Navigator.of(context).push<Workout>(
+      MaterialPageRoute(builder: (_) => savedWorkoutForm(intent)),
+    );
+    await _reload();
   }
 
   Future<void> _delete(Workout workout) async {
