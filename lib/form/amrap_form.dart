@@ -50,8 +50,7 @@ class _AmrapFormState extends State<AmrapForm> {
     if (mounted) Navigator.of(context).pop(workout);
   }
 
-  void _changed(String _) =>
-      _details.parametersChanged(_params?.automaticName);
+  void _changed(String _) => _details.parametersChanged(_params?.automaticName);
 
   @override
   Widget build(BuildContext context) {

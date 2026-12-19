@@ -17,6 +17,15 @@ enum Cue {
   end,
 }
 
+/// A command the athlete can give during a run.
+enum RunAction {
+  /// Tapping anywhere on the screen.
+  tap,
+
+  /// Taking back the last tap.
+  undo,
+}
+
 /// How many seconds before a timed transition the countdown ticks start.
 const _countdownTicks = 3;
 
@@ -29,7 +38,9 @@ class RunState {
     required this.clock,
     required this.clockCountsUp,
     required this.roundsDone,
+    required this.roundTimes,
     required this.totalElapsed,
+    required this.actions,
   });
 
   final RunPhase phase;
@@ -46,10 +57,20 @@ class RunState {
   final bool clockCountsUp;
   final int roundsDone;
 
+  /// The time of each Round the athlete has counted, in order. Empty for
+  /// Workout Types whose Rounds are timed by the clock.
+  final List<Duration> roundTimes;
+
   /// Time since the end of Get Ready.
   final Duration totalElapsed;
 
+  /// The commands the athlete can give right now.
+  final Set<RunAction> actions;
+
   bool get isDone => phase == RunPhase.done;
+
+  /// The time of the last counted Round, or null before the first.
+  Duration? get lastRoundTime => roundTimes.lastOrNull;
 }
 
 /// One run of a Workout: the timer engine.
@@ -74,9 +95,16 @@ class WorkoutRun {
     AmrapParams() => null,
   };
 
+  /// Whether the athlete counts Rounds by tapping (AMRAP), rather than the
+  /// timeline counting them.
+  bool get _roundsCountedByTaps => workout.params is AmrapParams;
+
+  /// The athlete's commands, with their offset from [startedAt], in order.
+  final List<(Duration, RunAction)> _actions = [];
+
   RunState stateAt(DateTime now) {
-    var elapsed = now.difference(startedAt);
-    if (elapsed.isNegative) elapsed = Duration.zero;
+    final elapsed = _sinceStart(now);
+    final roundTimes = _roundTimesUpTo(elapsed);
 
     if (elapsed < getReady) {
       return RunState(
@@ -86,7 +114,9 @@ class WorkoutRun {
         clock: getReady - elapsed,
         clockCountsUp: false,
         roundsDone: 0,
+        roundTimes: const [],
         totalElapsed: Duration.zero,
+        actions: const {},
       );
     }
 
@@ -95,6 +125,19 @@ class WorkoutRun {
     for (final interval in _timeline) {
       final intervalEnd = intervalStart + interval.length;
       if (sinceGo < intervalEnd) {
+        if (_roundsCountedByTaps) {
+          return RunState(
+            phase: interval.phase,
+            round: roundTimes.length + 1,
+            totalRounds: _totalRounds,
+            clock: intervalEnd - sinceGo,
+            clockCountsUp: false,
+            roundsDone: roundTimes.length,
+            roundTimes: roundTimes,
+            totalElapsed: sinceGo,
+            actions: {RunAction.tap, if (roundTimes.isNotEmpty) RunAction.undo},
+          );
+        }
         return RunState(
           phase: interval.phase,
           round: interval.round,
@@ -104,22 +147,69 @@ class WorkoutRun {
           roundsDone: interval.phase == RunPhase.rest
               ? interval.round
               : interval.round - 1,
+          roundTimes: const [],
           totalElapsed: sinceGo,
+          actions: const {},
         );
       }
       intervalStart = intervalEnd;
     }
 
     final total = intervalStart;
+    // A partial Round at the end is not counted.
+    final roundsDone = _roundsCountedByTaps
+        ? roundTimes.length
+        : _timeline.last.round;
     return RunState(
       phase: RunPhase.done,
-      round: _timeline.last.round,
+      round: roundsDone,
       totalRounds: _totalRounds,
       clock: total,
       clockCountsUp: true,
-      roundsDone: _timeline.last.round,
+      roundsDone: roundsDone,
+      roundTimes: roundTimes,
       totalElapsed: total,
+      actions: const {},
     );
+  }
+
+  /// The athlete taps the screen: in an AMRAP, counts a completed Round.
+  /// Ignored when tapping isn't available at [now].
+  void tap(DateTime now) => _record(now, RunAction.tap);
+
+  /// Takes back the last counted Round; its time joins the current Round's
+  /// again. Ignored when undo isn't available at [now].
+  void undo(DateTime now) => _record(now, RunAction.undo);
+
+  void _record(DateTime now, RunAction action) {
+    if (!stateAt(now).actions.contains(action)) return;
+    _actions.add((_sinceStart(now), action));
+  }
+
+  Duration _sinceStart(DateTime now) {
+    final elapsed = now.difference(startedAt);
+    return elapsed.isNegative ? Duration.zero : elapsed;
+  }
+
+  /// The time of each counted Round, from the athlete's commands up to
+  /// [elapsed] since start.
+  List<Duration> _roundTimesUpTo(Duration elapsed) {
+    // Each counted Round ends at a tap; undo takes the last tap back, so the
+    // current Round runs from the tap before it again.
+    final roundEnds = <Duration>[];
+    for (final (at, action) in _actions) {
+      if (at > elapsed) break;
+      switch (action) {
+        case RunAction.tap:
+          roundEnds.add(at);
+        case RunAction.undo:
+          roundEnds.removeLast();
+      }
+    }
+    return [
+      for (final (i, end) in roundEnds.indexed)
+        end - (i == 0 ? getReady : roundEnds[i - 1]),
+    ];
   }
 
   /// The cues due after [after], up to and including [upTo], in order.
