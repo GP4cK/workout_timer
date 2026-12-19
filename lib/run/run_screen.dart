@@ -30,6 +30,9 @@ class _RunScreenState extends State<RunScreen> {
   late final WorkoutRun _run;
   Timer? _ticker;
 
+  /// The instant up to which cues have been played.
+  late DateTime _cuesPlayedUpTo;
+
   @override
   void initState() {
     super.initState();
@@ -39,12 +42,31 @@ class _RunScreenState extends State<RunScreen> {
       startedAt: _services.clock.now(),
       getReady: widget.getReady,
     );
+    _cuesPlayedUpTo = _run.startedAt;
     _ticker = Timer.periodic(_refresh, (_) => _tick());
   }
 
   void _tick() {
+    final now = _services.clock.now();
+    _playCuesUpTo(now);
     setState(() {});
-    if (_run.stateAt(_services.clock.now()).isDone) _ticker?.cancel();
+    if (_run.stateAt(now).isDone) _ticker?.cancel();
+  }
+
+  void _playCuesUpTo(DateTime now) {
+    if (!now.isAfter(_cuesPlayedUpTo)) return;
+    final player = _services.cuePlayer;
+    for (final cue in _run.cuesBetween(_cuesPlayedUpTo, now)) {
+      switch (cue) {
+        case Cue.countdownTick:
+          player.countdownTick();
+        case Cue.phaseStart:
+          player.phaseStart();
+        case Cue.end:
+          player.end();
+      }
+    }
+    _cuesPlayedUpTo = now;
   }
 
   @override
@@ -57,7 +79,14 @@ class _RunScreenState extends State<RunScreen> {
   Widget build(BuildContext context) {
     final state = _run.stateAt(_services.clock.now());
     if (state.isDone) return EndView(workout: widget.workout, state: state);
-    return _RunView(workout: widget.workout, state: state);
+    return _RunView(workout: widget.workout, state: state, onStop: _stop);
+  }
+
+  /// Abandons the run: no more cues or updates, even while the screen is
+  /// still animating away.
+  void _stop() {
+    _ticker?.cancel();
+    Navigator.of(context).pop();
   }
 }
 
@@ -65,10 +94,15 @@ class _RunScreenState extends State<RunScreen> {
 /// top third, the clock in the bottom two thirds, and a darker band along
 /// the bottom.
 class _RunView extends StatelessWidget {
-  const _RunView({required this.workout, required this.state});
+  const _RunView({
+    required this.workout,
+    required this.state,
+    required this.onStop,
+  });
 
   final Workout workout;
   final RunState state;
+  final VoidCallback onStop;
 
   @override
   Widget build(BuildContext context) {
@@ -124,28 +158,26 @@ class _RunView extends StatelessWidget {
                       ),
                       Expanded(
                         flex: 2,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          child: BigClock(
-                            state.clockCountsUp
-                                ? formatElapsed(state.clock)
-                                : formatRemaining(state.clock),
-                            color: fg,
-                          ),
+                        child: Column(
+                          children: [
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                ),
+                                child: BigClock(
+                                  state.clockCountsUp
+                                      ? formatElapsed(state.clock)
+                                      : formatRemaining(state.clock),
+                                  color: fg,
+                                ),
+                              ),
+                            ),
+                            if (workout.notes.isNotEmpty)
+                              _Notes(workout.notes, color: fg),
+                          ],
                         ),
                       ),
-                      if (workout.notes.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-                          child: Text(
-                            workout.notes,
-                            textAlign: TextAlign.center,
-                            style: text(
-                              13,
-                              FontWeight.w400,
-                            ).copyWith(color: fg.withValues(alpha: 0.75)),
-                          ),
-                        ),
                     ],
                   ),
                   Positioned(
@@ -154,7 +186,7 @@ class _RunView extends StatelessWidget {
                     child: IconButton(
                       tooltip: 'Stop',
                       icon: Icon(Icons.close, color: fg.withValues(alpha: 0.7)),
-                      onPressed: () => _confirmStop(context),
+                      onPressed: () => _confirmStop(context, onStop),
                     ),
                   ),
                 ],
@@ -181,8 +213,38 @@ class _RunView extends StatelessWidget {
   }
 }
 
-/// Asks before abandoning the run; confirming returns Home with no end screen.
-Future<void> _confirmStop(BuildContext context) async {
+/// The Workout's Notes in small text below the clock. Long Notes are cut
+/// short so the clock keeps its share of the screen.
+class _Notes extends StatelessWidget {
+  const _Notes(this.notes, {required this.color});
+
+  final String notes;
+  final Color color;
+
+  static const _maxLines = 4;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+      child: Text(
+        notes,
+        textAlign: TextAlign.center,
+        maxLines: _maxLines,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          color: color.withValues(alpha: 0.75),
+          fontSize: 13,
+          fontWeight: FontWeight.w400,
+        ),
+      ),
+    );
+  }
+}
+
+/// Asks before abandoning the run; confirming calls [onStop], which returns
+/// Home with no end screen.
+Future<void> _confirmStop(BuildContext context, VoidCallback onStop) async {
   final stop = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AlertDialog(
@@ -199,7 +261,7 @@ Future<void> _confirmStop(BuildContext context) async {
       ],
     ),
   );
-  if (stop == true && context.mounted) Navigator.of(context).pop();
+  if (stop == true && context.mounted) onStop();
 }
 
 String _phaseLabel(RunPhase phase) => switch (phase) {

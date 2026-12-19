@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
-import 'cues/cue_player.dart';
+import 'cues/alarm_stream_cue_player.dart';
 import 'workout/json_file_workout_store.dart';
 
 Future<void> main() async {
@@ -17,7 +17,7 @@ Future<void> main() async {
     WorkoutTimerApp(
       clock: const Clock(),
       store: JsonFileWorkoutStore(File('${dataDir.path}/workouts.json')),
-      cuePlayer: const SilentCuePlayer(),
+      cuePlayer: await AlarmStreamCuePlayer.create(),
     ),
   );
 }

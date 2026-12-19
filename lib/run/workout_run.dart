@@ -2,6 +2,21 @@ import '../workout/workout.dart';
 
 enum RunPhase { getReady, work, rest, done }
 
+/// A sound the run asks for at one instant.
+enum Cue {
+  /// One of the 3-2-1 beeps before a timed transition.
+  countdownTick,
+
+  /// Entering a work or rest phase.
+  phaseStart,
+
+  /// The run reached done.
+  end,
+}
+
+/// How many seconds before a timed transition the countdown ticks start.
+const _countdownTicks = 3;
+
 /// Everything the run screen shows at one instant.
 class RunState {
   const RunState({
@@ -102,9 +117,45 @@ class WorkoutRun {
       totalElapsed: total,
     );
   }
+
+  /// The cues due after [after], up to and including [upTo], in order.
+  ///
+  /// Each cue belongs to one instant of the run, so asking for consecutive
+  /// windows (each starting where the previous one ended) yields every cue
+  /// exactly once, however far apart the calls are.
+  List<Cue> cuesBetween(DateTime after, DateTime upTo) {
+    final from = after.difference(startedAt);
+    final to = upTo.difference(startedAt);
+    return [
+      for (final (at, cue) in _cueSchedule)
+        if (at > from && at <= to) cue,
+    ];
+  }
+
+  /// Every cue of the run with its offset from [startedAt], in order.
+  ///
+  /// Before every timed transition: a tick at 3, 2 and 1 seconds before it,
+  /// except where that would land on the start of the phase itself (which
+  /// already has its phase-start sound). At the transition: a phase start, or
+  /// the end cue when the run is done.
+  late final List<(Duration, Cue)> _cueSchedule = () {
+    final phases = [_Interval(RunPhase.getReady, 1, getReady), ..._timeline];
+    final schedule = <(Duration, Cue)>[];
+    var start = Duration.zero;
+    for (final (i, phase) in phases.indexed) {
+      final end = start + phase.length;
+      for (var s = _countdownTicks; s >= 1; s--) {
+        final at = end - Duration(seconds: s);
+        if (at > start) schedule.add((at, Cue.countdownTick));
+      }
+      schedule.add((end, i == phases.length - 1 ? Cue.end : Cue.phaseStart));
+      start = end;
+    }
+    return schedule;
+  }();
 }
 
-/// A fixed-length stretch of a timed Workout after Get Ready.
+/// A fixed-length stretch of a timed Workout.
 class _Interval {
   const _Interval(this.phase, this.round, this.length);
 

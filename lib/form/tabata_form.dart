@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../app.dart';
 import '../format.dart';
 import '../workout/workout.dart';
+import 'name_and_notes.dart';
 
 /// Creates a Tabata. Pops with the saved Workout.
 class TabataForm extends StatefulWidget {
@@ -20,12 +21,14 @@ class _TabataFormState extends State<TabataForm> {
   late final _work = TextEditingController(text: '${_defaults.work.inSeconds}');
   late final _rest = TextEditingController(text: '${_defaults.rest.inSeconds}');
   late final _rounds = TextEditingController(text: '${_defaults.rounds}');
+  late final _details = NameAndNotesController(name: _defaults.automaticName);
 
   @override
   void dispose() {
     _work.dispose();
     _rest.dispose();
     _rounds.dispose();
+    _details.dispose();
     super.dispose();
   }
 
@@ -45,15 +48,22 @@ class _TabataFormState extends State<TabataForm> {
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     final services = AppServices.of(context);
-    final workout = Workout.create(
+    final params = _params!;
+    final workout = Workout(
       id: newWorkoutId(services.clock.now()),
-      params: _params!,
+      name: _details.nameToSave(params.automaticName),
+      hasAutomaticName: _details.hasAutomaticName,
+      notes: _details.notesToSave,
+      params: params,
     );
     await services.store.save(workout);
     if (mounted) Navigator.of(context).pop(workout);
   }
 
-  void _changed(String _) => setState(() {});
+  void _changed(String _) {
+    setState(() {});
+    _details.parametersChanged(_params?.automaticName);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +75,7 @@ class _TabataFormState extends State<TabataForm> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            WorkoutNameField(controller: _details),
             _NumberField(
               controller: _work,
               label: 'Work (s)',
@@ -84,7 +95,9 @@ class _TabataFormState extends State<TabataForm> {
               null => 'Total time –',
               final p => 'Total time ${formatElapsed(p.totalTime)}',
             }, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
+            WorkoutNotesField(controller: _details),
+            const SizedBox(height: 8),
             FilledButton(onPressed: _save, child: const Text('Save')),
           ],
         ),
