@@ -269,6 +269,7 @@ class _ActionBand extends StatelessWidget {
   static const _buttons = [
     (RunCommand.undo, 'UNDO'),
     (RunCommand.skipRest, 'SKIP REST'),
+    (RunCommand.finish, 'FINISH'),
   ];
 
   @override

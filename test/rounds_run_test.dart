@@ -113,4 +113,80 @@ void main() {
     expect(find.text('REST'), findsOneWidget);
     expect(find.text('0:30'), findsOneWidget);
   });
+
+  testWidgets('Finish mid-work ends the run without counting the partial '
+      'Round', (tester) async {
+    await launchApp(tester);
+    await createRounds(tester, restSeconds: 10);
+    await startWorkout(tester, 'Rounds · 10s rest');
+    await elapse(tester, 5 + 20);
+    await tapAnywhere(tester);
+    await elapse(tester, 10 + 15);
+
+    expect(find.text('WORK'), findsOneWidget);
+    await tester.tap(find.text('FINISH'));
+    await tester.pump();
+
+    expect(find.text('Total time'), findsOneWidget);
+    expect(find.text('0:45'), findsOneWidget);
+    expect(find.text('Rounds completed'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+
+    // The end screen stays put.
+    await elapse(tester, 60);
+    expect(find.text('0:45'), findsOneWidget);
+  });
+
+  testWidgets('Finish during a rest counts the Round just done', (
+    tester,
+  ) async {
+    await launchApp(tester);
+    await createRounds(tester, restSeconds: 30);
+    await startWorkout(tester, 'Rounds · 30s rest');
+    await elapse(tester, 5 + 20);
+    await tapAnywhere(tester);
+    await elapse(tester, 5);
+
+    await tester.tap(find.text('FINISH'));
+    await tester.pump();
+
+    expect(find.text('Total time'), findsOneWidget);
+    expect(find.text('0:25'), findsOneWidget);
+    expect(find.text('Rounds completed'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+  });
+
+  testWidgets('tapping Stop or a band button is not a "Round done" tap', (
+    tester,
+  ) async {
+    await launchApp(tester);
+    await createRounds(tester, restSeconds: 30, targetRounds: 3);
+    await startWorkout(tester, 'Rounds × 3 · 30s rest');
+    await elapse(tester, 5 + 10);
+
+    await tester.tap(find.byTooltip('Stop'));
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.text('Cancel'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.text('WORK'), findsOneWidget);
+    expect(find.text('0:10'), findsOneWidget);
+    expectRound(1, of: 3);
+
+    await tapAnywhere(tester);
+    await tester.tap(find.text('SKIP REST'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Stop'));
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.text('Cancel'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.text('WORK'), findsOneWidget);
+    expect(find.text('0:00'), findsOneWidget);
+    expectRound(2, of: 3);
+  });
 }

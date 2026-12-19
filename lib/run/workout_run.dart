@@ -12,6 +12,9 @@ enum RunCommand {
 
   /// Ends the rest early and starts the next Round now.
   skipRest,
+
+  /// Ends the run now; a Round whose work isn't done doesn't count.
+  finish,
 }
 
 /// A sound the run asks for at one instant.
@@ -312,8 +315,12 @@ class _Rounds extends _Pattern {
 
   @override
   Set<RunCommand> available(_Phase current) => switch (current.phase) {
-    RunPhase.work => const {RunCommand.tap},
-    RunPhase.rest => const {RunCommand.undo, RunCommand.skipRest},
+    RunPhase.work => const {RunCommand.tap, RunCommand.finish},
+    RunPhase.rest => const {
+      RunCommand.undo,
+      RunCommand.skipRest,
+      RunCommand.finish,
+    },
     _ => const {},
   };
 
@@ -335,6 +342,9 @@ class _Rounds extends _Pattern {
       case RunCommand.skipRest:
         current.end = at;
         phases.add(_Phase(RunPhase.work, current.round + 1, at));
+      case RunCommand.finish:
+        current.end = at;
+        phases.add(_Phase(RunPhase.done, current.round, at));
     }
   }
 }
