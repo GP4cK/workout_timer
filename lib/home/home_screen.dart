@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app.dart';
+import '../confirm.dart';
 import '../form/form_intent.dart';
 import '../form/workout_type_picker.dart';
 import '../run/run_screen.dart';
@@ -80,23 +81,12 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _delete(Workout workout) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('Delete "${workout.name}"?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final confirmed = await confirm(
+      context,
+      title: 'Delete "${workout.name}"?',
+      confirmLabel: 'Delete',
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     await AppServices.of(context).store.delete(workout.id);
     await _reload();
   }

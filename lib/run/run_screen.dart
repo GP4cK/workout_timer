@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../app.dart';
+import '../confirm.dart';
 import '../format.dart';
 import '../workout/workout.dart';
 import 'big_clock.dart';
@@ -414,23 +415,12 @@ class _Notes extends StatelessWidget {
 /// Asks before abandoning the run; confirming calls [onStop], which returns
 /// Home with no end screen.
 Future<void> _confirmStop(BuildContext context, VoidCallback onStop) async {
-  final stop = await showDialog<bool>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: const Text('Stop the Workout?'),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: const Text('Stop'),
-        ),
-      ],
-    ),
+  final stop = await confirm(
+    context,
+    title: 'Stop the Workout?',
+    confirmLabel: 'Stop',
   );
-  if (stop == true && context.mounted) onStop();
+  if (stop && context.mounted) onStop();
 }
 
 String _phaseLabel(RunPhase phase) => switch (phase) {
