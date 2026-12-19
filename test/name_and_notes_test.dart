@@ -7,7 +7,7 @@ void main() {
   testWidgets('the name follows the parameters while the athlete has not '
       'edited it', (tester) async {
     await launchApp(tester);
-    await openTabataForm(tester);
+    await openForm(tester, 'Tabata');
 
     expect(fieldText(tester, 'Name'), 'Tabata 20/10 × 8');
 
@@ -21,7 +21,7 @@ void main() {
   testWidgets('once the athlete types their own name, it is kept when the '
       'parameters change and the Workout is saved under it', (tester) async {
     await launchApp(tester);
-    await openTabataForm(tester);
+    await openForm(tester, 'Tabata');
 
     await enterField(tester, 'Name', 'Arm + core carver');
     await enterField(tester, 'Rounds', '10');
@@ -38,7 +38,7 @@ void main() {
     tester,
   ) async {
     await launchApp(tester);
-    await openTabataForm(tester);
+    await openForm(tester, 'Tabata');
 
     await enterField(tester, 'Name', 'Arm + core carver');
     await enterField(tester, 'Name', '');
@@ -50,7 +50,7 @@ void main() {
     tester,
   ) async {
     await launchApp(tester);
-    await openTabataForm(tester);
+    await openForm(tester, 'Tabata');
 
     await enterField(tester, 'Name', '  ');
     await tester.tap(find.text('Save'));

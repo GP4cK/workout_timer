@@ -101,29 +101,21 @@ Future<void> createTabata(
   String? name,
   String? notes,
 }) async {
-  await openTabataForm(tester);
+  await openForm(tester, 'Tabata');
   if (name != null) await enterField(tester, 'Name', name);
   if (notes != null) await enterField(tester, 'Notes', notes);
   if (workSeconds != null) await enterField(tester, 'Work (s)', '$workSeconds');
   if (restSeconds != null) await enterField(tester, 'Rest (s)', '$restSeconds');
   if (rounds != null) await enterField(tester, 'Rounds', '$rounds');
-  await tester.scrollUntilVisible(
-    find.text('Save'),
-    200,
-    scrollable: find
-        .descendant(of: find.byType(Form), matching: find.byType(Scrollable))
-        .first,
-  );
-  await tester.ensureVisible(find.text('Save'));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('Save'));
-  await tester.pumpAndSettle();
+  await saveForm(tester);
 }
 
-Future<void> openTabataForm(WidgetTester tester) async {
+/// Opens the form for a new Workout of [workoutType] (EMOM, Tabata, Rounds
+/// or AMRAP) from Home.
+Future<void> openForm(WidgetTester tester, String workoutType) async {
   await tester.tap(find.byTooltip('New Workout'));
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Tabata'));
+  await tester.tap(find.text(workoutType));
   await tester.pumpAndSettle();
 }
 

@@ -26,7 +26,7 @@ void main() {
   testWidgets('the EMOM name follows the minutes until the athlete renames '
       'it, and its Notes show on the run screen', (tester) async {
     await launchApp(tester);
-    await openEmomForm(tester);
+    await openForm(tester, 'EMOM');
 
     await enterField(tester, 'Minutes', '30');
     expect(fieldText(tester, 'Name'), 'EMOM 30 min');
@@ -49,7 +49,7 @@ void main() {
       tester,
     ) async {
       await launchApp(tester);
-      await openEmomForm(tester);
+      await openForm(tester, 'EMOM');
 
       await enterField(tester, 'Minutes', value);
       await tester.tap(find.text('Save'));

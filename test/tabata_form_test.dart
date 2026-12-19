@@ -18,7 +18,7 @@ void main() {
     tester,
   ) async {
     await launchApp(tester);
-    await openTabataForm(tester);
+    await openForm(tester, 'Tabata');
 
     // Defaults 20/10 × 8: 8 × 20s work + 7 × 10s rest.
     expect(find.text('Total time 3:50'), findsOneWidget);
@@ -46,7 +46,7 @@ void main() {
         tester,
       ) async {
         await launchApp(tester);
-        await openTabataForm(tester);
+        await openForm(tester, 'Tabata');
 
         await enterField(tester, field, value);
         await tester.tap(find.text('Save'));

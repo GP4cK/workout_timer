@@ -11,7 +11,7 @@ void main() {
     await openSettings(tester);
 
     expect(find.text('Settings'), findsOneWidget);
-    expect(getReadyFieldText(tester), '5');
+    expect(fieldText(tester, 'Get Ready (s)'), '5');
   });
 
   testWidgets('with Get Ready set to 3, work starts after exactly 3s', (
@@ -43,7 +43,7 @@ void main() {
     await TestApp(store: app.store).pump(tester);
 
     await openSettings(tester);
-    expect(getReadyFieldText(tester), '8');
+    expect(fieldText(tester, 'Get Ready (s)'), '8');
     await tester.pageBack();
     await tester.pumpAndSettle();
 
@@ -65,13 +65,3 @@ void main() {
     expect(find.text('Settings'), findsOneWidget);
   });
 }
-
-String getReadyFieldText(WidgetTester tester) => tester
-    .widget<EditableText>(
-      find.descendant(
-        of: find.widgetWithText(TextFormField, 'Get Ready (s)'),
-        matching: find.byType(EditableText),
-      ),
-    )
-    .controller
-    .text;

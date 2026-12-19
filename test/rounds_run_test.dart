@@ -263,15 +263,15 @@ void main() {
     expect(find.text('2:12'), findsOneWidget);
     expect(find.text('Rounds completed'), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
-    expectSplit(tester, 1, '0:20');
-    expectSplit(tester, 2, '0:35');
-    expectSplit(tester, 3, '1:05');
+    expectRoundTime(tester, 1, '0:20');
+    expectRoundTime(tester, 2, '0:35');
+    expectRoundTime(tester, 3, '1:05');
     expect(find.text('Round 4'), findsNothing);
   });
 }
 
 /// Expects the end screen to show [time] for Round [round].
-void expectSplit(WidgetTester tester, int round, String time) {
+void expectRoundTime(WidgetTester tester, int round, String time) {
   final row = find.ancestor(
     of: find.text('Round $round'),
     matching: find.byType(Row),

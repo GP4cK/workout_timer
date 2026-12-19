@@ -25,7 +25,7 @@ void main() {
   testWidgets('the AMRAP name follows the duration until the athlete renames '
       'it, and Notes are saved', (tester) async {
     await launchApp(tester);
-    await openAmrapForm(tester);
+    await openForm(tester, 'AMRAP');
 
     expect(fieldText(tester, 'Name'), 'AMRAP 30 min');
     await enterField(tester, 'Duration (min)', '20');
@@ -47,7 +47,7 @@ void main() {
       tester,
     ) async {
       await launchApp(tester);
-      await openAmrapForm(tester);
+      await openForm(tester, 'AMRAP');
 
       await enterField(tester, 'Duration (min)', value);
       await tester.tap(find.text('Save'));

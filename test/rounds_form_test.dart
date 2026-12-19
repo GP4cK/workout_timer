@@ -29,7 +29,7 @@ void main() {
     tester,
   ) async {
     await launchApp(tester);
-    await openRoundsForm(tester);
+    await openForm(tester, 'Rounds');
 
     await enterField(tester, 'Rest (s)', '35');
     expect(fieldText(tester, 'Name'), 'Rounds · 35s rest');
@@ -45,7 +45,7 @@ void main() {
 
   testWidgets('rest must be at least 1 second', (tester) async {
     final app = await launchApp(tester);
-    await openRoundsForm(tester);
+    await openForm(tester, 'Rounds');
 
     await enterField(tester, 'Rest (s)', '0');
     await saveForm(tester);
@@ -56,7 +56,7 @@ void main() {
 
   testWidgets('a target, when given, must be at least 1 Round', (tester) async {
     final app = await launchApp(tester);
-    await openRoundsForm(tester);
+    await openForm(tester, 'Rounds');
 
     await enterField(tester, 'Target Rounds (optional)', '0');
     await saveForm(tester);

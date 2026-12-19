@@ -10,16 +10,9 @@ Future<void> createAmrap(
   String? name,
   String? notes,
 }) async {
-  await openAmrapForm(tester);
+  await openForm(tester, 'AMRAP');
   if (name != null) await enterField(tester, 'Name', name);
   if (notes != null) await enterField(tester, 'Notes', notes);
   if (minutes != null) await enterField(tester, 'Duration (min)', '$minutes');
   await saveForm(tester);
-}
-
-Future<void> openAmrapForm(WidgetTester tester) async {
-  await tester.tap(find.byTooltip('New Workout'));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('AMRAP'));
-  await tester.pumpAndSettle();
 }

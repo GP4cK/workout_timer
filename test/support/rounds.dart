@@ -11,7 +11,7 @@ Future<void> createRounds(
   String? name,
   String? notes,
 }) async {
-  await openRoundsForm(tester);
+  await openForm(tester, 'Rounds');
   if (name != null) await enterField(tester, 'Name', name);
   if (notes != null) await enterField(tester, 'Notes', notes);
   if (restSeconds != null) await enterField(tester, 'Rest (s)', '$restSeconds');
@@ -19,11 +19,4 @@ Future<void> createRounds(
     await enterField(tester, 'Target Rounds (optional)', '$targetRounds');
   }
   await saveForm(tester);
-}
-
-Future<void> openRoundsForm(WidgetTester tester) async {
-  await tester.tap(find.byTooltip('New Workout'));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('Rounds'));
-  await tester.pumpAndSettle();
 }
