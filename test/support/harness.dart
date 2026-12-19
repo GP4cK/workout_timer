@@ -128,6 +128,43 @@ Future<void> startWorkout(WidgetTester tester, String name) async {
   await tester.pump();
 }
 
+/// Opens the ⋮ menu of the Workout named [name] on Home.
+Future<void> openWorkoutMenu(WidgetTester tester, String name) async {
+  await tester.tap(
+    find.descendant(
+      of: find.widgetWithText(ListTile, name),
+      matching: find.byTooltip('More'),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// Picks [action] (Edit, Duplicate or Delete) from the ⋮ menu of the Workout
+/// named [name] on Home.
+Future<void> chooseFromWorkoutMenu(
+  WidgetTester tester,
+  String name,
+  String action,
+) async {
+  await openWorkoutMenu(tester, name);
+  await tester.tap(find.text(action));
+  await tester.pumpAndSettle();
+}
+
+/// Scrolls the Workout form to its Save button and taps it.
+Future<void> saveForm(WidgetTester tester) async {
+  await tester.scrollUntilVisible(
+    find.text('Save'),
+    200,
+    scrollable: find
+        .descendant(of: find.byType(Form), matching: find.byType(Scrollable))
+        .first,
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Save'));
+  await tester.pumpAndSettle();
+}
+
 /// Advances fake time by [seconds] (may be fractional).
 Future<void> elapse(WidgetTester tester, num seconds) =>
     tester.pump(Duration(milliseconds: (seconds * 1000).round()));
