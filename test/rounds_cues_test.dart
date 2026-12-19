@@ -1,14 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/cues.dart';
 import 'support/harness.dart';
 import 'support/rounds.dart';
-
-const tick = RecordedCue.countdownTick;
-const go = RecordedCue.phaseStart;
-const end = RecordedCue.end;
-
-/// Get Ready's 3-2-1 and the start of the first Round's work.
-const getReady = [tick, tick, tick, go];
 
 void main() {
   testWidgets('Rounds sound each work and rest start, 3-2-1 before the end of '

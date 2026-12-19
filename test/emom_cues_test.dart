@@ -1,11 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/cues.dart';
 import 'support/emom.dart';
 import 'support/harness.dart';
-
-const tick = RecordedCue.countdownTick;
-const go = RecordedCue.phaseStart;
-const end = RecordedCue.end;
 
 void main() {
   testWidgets('an EMOM 2 ticks 3-2-1 before each minute boundary and the end, '
@@ -22,7 +19,6 @@ void main() {
       expect(app.cuePlayer.cues, expected, reason: 'at ${second}s');
     }
 
-    const getReady = [tick, tick, tick, go];
     await expectCuesAt(5, getReady);
     // Nothing during the minute until its last 3 seconds.
     await expectCuesAt(61.9, getReady);

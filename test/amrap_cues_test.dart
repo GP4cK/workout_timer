@@ -1,14 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/amrap.dart';
+import 'support/cues.dart';
 import 'support/harness.dart';
-
-const tick = RecordedCue.countdownTick;
-const go = RecordedCue.phaseStart;
-const end = RecordedCue.end;
-
-/// Get Ready's 3-2-1 and the start of the AMRAP.
-const getReady = [tick, tick, tick, go];
 
 void main() {
   testWidgets('after Get Ready, an AMRAP only sounds the final 3-2-1 and the '

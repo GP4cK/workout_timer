@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/cues.dart';
 import 'support/harness.dart';
-
-const tick = RecordedCue.countdownTick;
-const go = RecordedCue.phaseStart;
-const end = RecordedCue.end;
 
 void main() {
   testWidgets('a Tabata 5/3 × 2 ticks 3-2-1 before every transition, sounds '
