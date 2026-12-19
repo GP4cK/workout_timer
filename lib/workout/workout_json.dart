@@ -50,6 +50,10 @@ Map<String, Object?> workoutToJson(Workout workout) => {
         'rounds': rounds,
       },
     },
+    EmomParams(:final minutes) => {
+      'type': 'emom',
+      'params': {'minutes': minutes},
+    },
   },
 };
 
@@ -71,5 +75,6 @@ WorkoutParams _paramsFromJson(String type, Map<String, Object?> p) =>
         rest: Duration(seconds: p['restSeconds']! as int),
         rounds: p['rounds']! as int,
       ),
+      'emom' => EmomParams(minutes: p['minutes']! as int),
       _ => throw FormatException('Unknown Workout Type: $type'),
     };
