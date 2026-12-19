@@ -19,21 +19,21 @@ void main() {
       expect(app.cuePlayer.cues, expected, reason: 'at ${second}s');
     }
 
-    await expectCuesAt(5, getReady);
-    await expectCuesAt(40, getReady);
+    await expectCuesAt(5, [go]);
+    await expectCuesAt(40, [go]);
     await tapAnywhere(tester);
-    await expectCuesAt(64.5, getReady);
-    await expectCuesAt(65, getReady); // 1 minute in.
+    await expectCuesAt(64.5, [go]);
+    await expectCuesAt(65, [go]); // 1 minute in.
     await tapAnywhere(tester);
     await tester.tap(find.text('UNDO'));
     await tester.pump();
-    await expectCuesAt(125, getReady); // 2 minutes in.
-    await expectCuesAt(181.9, getReady);
-    await expectCuesAt(182, [...getReady, tick]);
-    await expectCuesAt(184, [...getReady, tick, tick, tick]);
-    await expectCuesAt(185, [...getReady, tick, tick, tick, end]);
+    await expectCuesAt(125, [go]); // 2 minutes in.
+    await expectCuesAt(181.9, [go]);
+    await expectCuesAt(182, [go, tick]);
+    await expectCuesAt(184, [go, tick, tick, tick]);
+    await expectCuesAt(185, [go, tick, tick, tick, end]);
     expect(find.text('Total time'), findsOneWidget);
 
-    await expectCuesAt(300, [...getReady, tick, tick, tick, end]);
+    await expectCuesAt(300, [go, tick, tick, tick, end]);
   });
 }

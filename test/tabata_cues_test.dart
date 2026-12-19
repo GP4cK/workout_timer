@@ -8,8 +8,8 @@ import 'package:workout_timer/workout/workout.dart';
 import 'support/harness.dart';
 
 void main() {
-  testWidgets('a Tabata 5/3 × 2 ticks 3-2-1 before every transition, sounds '
-      'each phase start and ends with one end cue', (tester) async {
+  testWidgets('a Tabata 5/3 × 2 has a silent Get Ready, countdown ticks '
+      'during work and rest, phase-start cues and one end cue', (tester) async {
     final app = await launchWithTabata53(tester);
     await startWorkout(tester, 'Tabata 5/3 × 2');
 
@@ -21,15 +21,11 @@ void main() {
       expect(app.cuePlayer.cues, expected, reason: 'at ${second}s');
     }
 
-    await expectCuesAt(1.95, []);
-    await expectCuesAt(2, [tick]);
-    await expectCuesAt(3, [tick, tick]);
-    await expectCuesAt(4, [tick, tick, tick]);
-    await expectCuesAt(4.95, [tick, tick, tick]);
-    await expectCuesAt(5, [tick, tick, tick, go]);
-    await expectCuesAt(7, [tick, tick, tick, go, tick]);
-    await expectCuesAt(9, [tick, tick, tick, go, tick, tick, tick]);
-    await expectCuesAt(10, [tick, tick, tick, go, tick, tick, tick, go]);
+    await expectCuesAt(4.95, []);
+    await expectCuesAt(5, [go]);
+    await expectCuesAt(7, [go, tick]);
+    await expectCuesAt(9, firstRound);
+    await expectCuesAt(10, [...firstRound, go]);
     // The 3s rest starts with its phase-start sound rather than a tick on
     // top of it: only 2 and 1 tick.
     await expectCuesAt(12, [...firstRound, go, tick, tick]);
@@ -74,22 +70,22 @@ void main() {
     final app = await launchWithTabata53(tester);
     await startWorkout(tester, 'Tabata 5/3 × 2');
 
-    await elapse(tester, 1.5);
+    await elapse(tester, 6.5);
     await tester.tap(find.byTooltip('Stop'));
     await tester.pump();
     await tester.pump();
     // The run keeps going while the dialog is open.
     await elapse(tester, 0.6);
-    expect(app.cuePlayer.cues, [tick]);
+    expect(app.cuePlayer.cues, [go, tick]);
 
-    // Confirm just before the next tick is due, at 3s.
+    // Confirm just before the next tick is due, at 8s.
     await elapse(tester, 0.85);
     await tester.tap(find.widgetWithText(FilledButton, 'Stop'));
     await tester.pumpAndSettle();
     expect(find.text('Workouts'), findsOneWidget);
 
     await elapse(tester, 60);
-    expect(app.cuePlayer.cues, [tick]);
+    expect(app.cuePlayer.cues, [go, tick]);
   });
 }
 
@@ -114,8 +110,8 @@ Future<TestApp> launchWithTabata53(WidgetTester tester) async {
   return app;
 }
 
-/// Get Ready's 3-2-1, work starts, work's 3-2-1.
-const firstRound = [tick, tick, tick, go, tick, tick, tick];
+/// The first work starts and ticks 3-2-1.
+const firstRound = [go, tick, tick, tick];
 
 /// Rest starts, its 2-1, work starts.
 const restToWork = [go, tick, tick, go];

@@ -19,20 +19,20 @@ void main() {
       expect(app.cuePlayer.cues, expected, reason: 'at ${second}s');
     }
 
-    await expectCuesAt(5, getReady);
+    await expectCuesAt(5, [go]);
     // Nothing during the minute until its last 3 seconds.
-    await expectCuesAt(61.9, getReady);
-    await expectCuesAt(62, [...getReady, tick]);
-    await expectCuesAt(64, [...getReady, tick, tick, tick]);
-    await expectCuesAt(65, [...getReady, tick, tick, tick, go]);
-    await expectCuesAt(121.9, [...getReady, tick, tick, tick, go]);
+    await expectCuesAt(61.9, [go]);
+    await expectCuesAt(62, [go, tick]);
+    await expectCuesAt(64, [go, tick, tick, tick]);
+    await expectCuesAt(65, [go, tick, tick, tick, go]);
+    await expectCuesAt(121.9, [go, tick, tick, tick, go]);
     await expectCuesAt(124, [
-      ...getReady,
+      go,
       ...[tick, tick, tick, go],
       ...[tick, tick, tick],
     ]);
     await expectCuesAt(125, [
-      ...getReady,
+      go,
       ...[tick, tick, tick, go],
       ...[tick, tick, tick, end],
     ]);
@@ -40,7 +40,7 @@ void main() {
 
     // Nothing more once done.
     await expectCuesAt(300, [
-      ...getReady,
+      go,
       ...[tick, tick, tick, go],
       ...[tick, tick, tick, end],
     ]);

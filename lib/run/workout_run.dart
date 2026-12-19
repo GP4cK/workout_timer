@@ -187,16 +187,15 @@ class WorkoutRun {
   /// Every cue of the run up to [upTo], with its offset from [startedAt], in
   /// order.
   ///
-  /// Before every timed transition: a tick at 3, 2 and 1 seconds before it,
-  /// except where that would land on the start of the phase itself (which
-  /// already has its phase-start sound). On entering a phase: a phase start,
-  /// or the end cue when the run is done.
+  /// Get Ready is silent. Work and rest have a phase-start cue and, if
+  /// timed, ticks at 3, 2 and 1 seconds before the transition. Only ticks
+  /// after the phase start are played. Done has the end cue.
   List<(Duration, Cue)> _cueScheduleUpTo(Duration upTo) {
     final schedule = <(Duration, Cue)>[];
     for (final phase in _replayUpTo(upTo).phases) {
       switch (phase.phase) {
         case RunPhase.getReady:
-          break;
+          continue;
         case RunPhase.work || RunPhase.rest:
           schedule.add((phase.start, Cue.phaseStart));
         case RunPhase.done:
