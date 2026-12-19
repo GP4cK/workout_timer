@@ -36,6 +36,12 @@ void main() {
           rounds: 10,
         ),
       ),
+      'EMOM': const Workout(
+        id: 'emom-1',
+        name: 'EMOM 30 min',
+        notes: '1-2-3… rep ladder',
+        params: EmomParams(minutes: 30),
+      ),
     };
 
     workoutsByType.forEach((type, workout) {
