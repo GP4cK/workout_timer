@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../workout/workout.dart';
 import 'form_intent.dart';
-import 'number_field.dart';
+import 'wheel_field.dart';
 import 'workout_form.dart';
 
 /// Creates, edits or duplicates an AMRAP, depending on [intent]. Pops with
@@ -19,25 +19,22 @@ class AmrapForm extends StatefulWidget {
 class _AmrapFormState extends State<AmrapForm> {
   static const _defaults = AmrapParams();
 
-  late final _minutes = TextEditingController(
-    text: '${widget.intent.initialParams(_defaults).duration.inMinutes}',
-  );
+  /// The longest AMRAP the Duration wheel offers, in minutes.
+  static const _maxMinutes = 60;
+
+  late var _params = widget.intent.initialParams(_defaults);
   late final _details = widget.intent.initialNameAndNotes(_defaults);
 
   @override
   void dispose() {
-    _minutes.dispose();
     _details.dispose();
     super.dispose();
   }
 
-  /// The parameters as entered, or null while the duration is invalid.
-  AmrapParams? get _params => switch (atLeastOne(_minutes.text)) {
-    null => null,
-    final minutes => AmrapParams(duration: Duration(minutes: minutes)),
-  };
-
-  void _changed(String _) => _details.parametersChanged(_params?.automaticName);
+  void _changed(AmrapParams params) {
+    setState(() => _params = params);
+    _details.parametersChanged(params.automaticName);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -47,10 +44,13 @@ class _AmrapFormState extends State<AmrapForm> {
       details: _details,
       params: () => _params,
       fields: [
-        NumberField(
-          controller: _minutes,
-          label: 'Duration (min)',
-          onChanged: _changed,
+        CountField(
+          label: 'Duration',
+          value: _params.duration.inMinutes,
+          max: _maxMinutes,
+          unit: 'min',
+          onChanged: (minutes) =>
+              _changed(AmrapParams(duration: Duration(minutes: minutes!))),
         ),
       ],
     );

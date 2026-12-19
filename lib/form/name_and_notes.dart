@@ -19,10 +19,9 @@ class NameAndNotesController {
   /// Whether the name is still the automatic one.
   bool get hasAutomaticName => _hasAutomaticName;
 
-  /// Call whenever the parameters change; [automaticName] is null while they
-  /// are invalid, which leaves the name as it is.
-  void parametersChanged(String? automaticName) {
-    if (_hasAutomaticName && automaticName != null) name.text = automaticName;
+  /// Call whenever the parameters change, with their [automaticName].
+  void parametersChanged(String automaticName) {
+    if (_hasAutomaticName) name.text = automaticName;
   }
 
   /// Call when the athlete edits the name: their own name sticks from now on,

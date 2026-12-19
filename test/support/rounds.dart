@@ -14,9 +14,9 @@ Future<void> createRounds(
   await openForm(tester, 'Rounds');
   if (name != null) await enterField(tester, 'Name', name);
   if (notes != null) await enterField(tester, 'Notes', notes);
-  if (restSeconds != null) await enterField(tester, 'Rest (s)', '$restSeconds');
+  if (restSeconds != null) await pickSeconds(tester, 'Rest', restSeconds);
   if (targetRounds != null) {
-    await enterField(tester, 'Target Rounds (optional)', '$targetRounds');
+    await pickCount(tester, 'Target Rounds', '$targetRounds');
   }
   await saveForm(tester);
 }

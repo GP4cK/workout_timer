@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/cues.dart';
+import 'package:workout_timer/workout/in_memory_workout_store.dart';
+import 'package:workout_timer/workout/workout.dart';
+
 import 'support/harness.dart';
 
 void main() {
   testWidgets('a Tabata 5/3 × 2 ticks 3-2-1 before every transition, sounds '
       'each phase start and ends with one end cue', (tester) async {
-    final app = await launchApp(tester);
-    await createTabata(tester, workSeconds: 5, restSeconds: 3, rounds: 2);
+    final app = await launchWithTabata53(tester);
     await startWorkout(tester, 'Tabata 5/3 × 2');
 
     // Get Ready 0–5s, work 5–10s, rest 10–13s, work 13–18s, done at 18s.
@@ -54,8 +56,7 @@ void main() {
   ]) {
     testWidgets('skipping fake time forward ($description) never repeats or '
         'drops a cue', (tester) async {
-      final app = await launchApp(tester);
-      await createTabata(tester, workSeconds: 5, restSeconds: 3, rounds: 2);
+      final app = await launchWithTabata53(tester);
       await startWorkout(tester, 'Tabata 5/3 × 2');
 
       for (final seconds in jumps) {
@@ -70,8 +71,7 @@ void main() {
   testWidgets('stopping a run (confirmed) plays no further cues', (
     tester,
   ) async {
-    final app = await launchApp(tester);
-    await createTabata(tester, workSeconds: 5, restSeconds: 3, rounds: 2);
+    final app = await launchWithTabata53(tester);
     await startWorkout(tester, 'Tabata 5/3 × 2');
 
     await elapse(tester, 1.5);
@@ -91,6 +91,27 @@ void main() {
     await elapse(tester, 60);
     expect(app.cuePlayer.cues, [tick]);
   });
+}
+
+/// Launches the app with a saved Tabata 5/3 × 2. Its 3s rest is off the
+/// form's 5-second steps, as a Workout saved before them may be, and is
+/// shorter than the 3-2-1.
+Future<TestApp> launchWithTabata53(WidgetTester tester) async {
+  final store = InMemoryWorkoutStore();
+  await store.save(
+    const Workout(
+      id: 'tabata-5-3',
+      name: 'Tabata 5/3 × 2',
+      params: TabataParams(
+        work: Duration(seconds: 5),
+        rest: Duration(seconds: 3),
+        rounds: 2,
+      ),
+    ),
+  );
+  final app = TestApp(store: store);
+  await app.pump(tester);
+  return app;
 }
 
 /// Get Ready's 3-2-1, work starts, work's 3-2-1.

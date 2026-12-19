@@ -77,15 +77,15 @@ void main() {
     await chooseFromWorkoutMenu(tester, 'Before', 'Edit');
     expect(fieldText(tester, 'Name'), 'Before');
     expect(fieldText(tester, 'Notes'), 'Old notes');
-    expect(fieldText(tester, 'Work (s)'), '20');
-    expect(fieldText(tester, 'Rest (s)'), '10');
+    expect(fieldText(tester, 'Work'), '0:20');
+    expect(fieldText(tester, 'Rest'), '0:10');
     expect(fieldText(tester, 'Rounds'), '8');
 
     await enterField(tester, 'Name', 'After');
     await enterField(tester, 'Notes', 'New notes');
-    await enterField(tester, 'Work (s)', '40');
-    await enterField(tester, 'Rest (s)', '20');
-    await enterField(tester, 'Rounds', '10');
+    await pickSeconds(tester, 'Work', 40);
+    await pickSeconds(tester, 'Rest', 20);
+    await pickCount(tester, 'Rounds', '10');
     await saveForm(tester);
 
     expect(find.text('Before'), findsNothing);
@@ -99,8 +99,8 @@ void main() {
     );
 
     await chooseFromWorkoutMenu(tester, 'After', 'Edit');
-    expect(fieldText(tester, 'Work (s)'), '40');
-    expect(fieldText(tester, 'Rest (s)'), '20');
+    expect(fieldText(tester, 'Work'), '0:40');
+    expect(fieldText(tester, 'Rest'), '0:20');
     expect(fieldText(tester, 'Rounds'), '10');
   });
 
@@ -110,7 +110,7 @@ void main() {
     await createTabata(tester);
 
     await chooseFromWorkoutMenu(tester, 'Tabata 20/10 × 8', 'Edit');
-    await enterField(tester, 'Rounds', '10');
+    await pickCount(tester, 'Rounds', '10');
     await saveForm(tester);
 
     expect(find.text('Tabata 20/10 × 10'), findsOneWidget);
@@ -161,8 +161,8 @@ void main() {
     expect(find.text('Duplicate Tabata'), findsOneWidget);
     expect(fieldText(tester, 'Name'), 'Tabata 30/30 × 10');
     expect(fieldText(tester, 'Notes'), 'Swings');
-    expect(fieldText(tester, 'Work (s)'), '30');
-    expect(fieldText(tester, 'Rest (s)'), '30');
+    expect(fieldText(tester, 'Work'), '0:30');
+    expect(fieldText(tester, 'Rest'), '0:30');
     expect(fieldText(tester, 'Rounds'), '10');
 
     await saveForm(tester);
@@ -183,8 +183,8 @@ void main() {
 
     // "Hell mode 40/20" as a progression of 30/30.
     await chooseFromWorkoutMenu(tester, 'Tabata 30/30 × 10', 'Duplicate');
-    await enterField(tester, 'Work (s)', '40');
-    await enterField(tester, 'Rest (s)', '20');
+    await pickSeconds(tester, 'Work', 40);
+    await pickSeconds(tester, 'Rest', 20);
     await saveForm(tester);
 
     expect(find.text('Tabata 30/30 × 10'), findsOneWidget);
@@ -201,8 +201,8 @@ void main() {
     expect(find.text('Swings, heavier'), findsOneWidget);
 
     await chooseFromWorkoutMenu(tester, 'Tabata 30/30 × 10', 'Edit');
-    expect(fieldText(tester, 'Work (s)'), '30');
-    expect(fieldText(tester, 'Rest (s)'), '30');
+    expect(fieldText(tester, 'Work'), '0:30');
+    expect(fieldText(tester, 'Rest'), '0:30');
   });
 
   testWidgets('deleting a duplicate keeps the original', (tester) async {
@@ -227,7 +227,7 @@ void main() {
     await chooseFromWorkoutMenu(tester, 'EMOM 5 min', 'Edit');
     expect(find.text('Edit EMOM'), findsOneWidget);
     expect(fieldText(tester, 'Minutes'), '5');
-    await enterField(tester, 'Minutes', '30');
+    await pickCount(tester, 'Minutes', '30');
     await enterField(tester, 'Notes', 'Rep ladder');
     await saveForm(tester);
 
@@ -238,7 +238,7 @@ void main() {
     expect(find.text('Duplicate EMOM'), findsOneWidget);
     expect(fieldText(tester, 'Minutes'), '30');
     expect(fieldText(tester, 'Notes'), 'Rep ladder');
-    await enterField(tester, 'Minutes', '12');
+    await pickCount(tester, 'Minutes', '12');
     await saveForm(tester);
 
     expect(find.text('EMOM 30 min'), findsOneWidget);

@@ -27,8 +27,8 @@ class WorkoutForm extends StatefulWidget {
   final WorkoutParams defaults;
   final NameAndNotesController details;
 
-  /// The parameters as entered; only read once the form is valid.
-  final WorkoutParams? Function() params;
+  /// The parameters as picked.
+  final WorkoutParams Function() params;
   final List<Widget> fields;
 
   @override
@@ -42,7 +42,7 @@ class _WorkoutFormState extends State<WorkoutForm> {
     if (!_formKey.currentState!.validate()) return;
     final services = AppServices.of(context);
     final workout = widget.intent.toSave(
-      params: widget.params()!,
+      params: widget.params(),
       details: widget.details,
       now: services.clock.now(),
     );

@@ -11,9 +11,9 @@ void main() {
 
     expect(fieldText(tester, 'Name'), 'Tabata 20/10 × 8');
 
-    await enterField(tester, 'Work (s)', '40');
-    await enterField(tester, 'Rest (s)', '20');
-    await enterField(tester, 'Rounds', '10');
+    await pickSeconds(tester, 'Work', 40);
+    await pickSeconds(tester, 'Rest', 20);
+    await pickCount(tester, 'Rounds', '10');
 
     expect(fieldText(tester, 'Name'), 'Tabata 40/20 × 10');
   });
@@ -24,7 +24,7 @@ void main() {
     await openForm(tester, 'Tabata');
 
     await enterField(tester, 'Name', 'Arm + core carver');
-    await enterField(tester, 'Rounds', '10');
+    await pickCount(tester, 'Rounds', '10');
     expect(fieldText(tester, 'Name'), 'Arm + core carver');
 
     await tester.tap(find.text('Save'));
@@ -42,7 +42,7 @@ void main() {
 
     await enterField(tester, 'Name', 'Arm + core carver');
     await enterField(tester, 'Name', '');
-    await enterField(tester, 'Rounds', '10');
+    await pickCount(tester, 'Rounds', '10');
     expect(fieldText(tester, 'Name'), 'Tabata 20/10 × 10');
   });
 

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app.dart';
-import '../form/number_field.dart';
+import '../form/wheel_field.dart';
 
 /// App-wide settings: the Get Ready duration used by every run.
 class SettingsScreen extends StatefulWidget {
@@ -12,8 +12,7 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  final _formKey = GlobalKey<FormState>();
-  TextEditingController? _getReady;
+  Duration? _getReady;
 
   @override
   void didChangeDependencies() {
@@ -24,21 +23,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _load() async {
     final getReady = await AppServices.of(context).store.getReady();
     if (!mounted) return;
-    setState(
-      () => _getReady = TextEditingController(text: '${getReady.inSeconds}'),
-    );
-  }
-
-  @override
-  void dispose() {
-    _getReady?.dispose();
-    super.dispose();
+    setState(() => _getReady = getReady);
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
-    final seconds = atLeastOne(_getReady!.text)!;
-    await AppServices.of(context).store.setGetReady(Duration(seconds: seconds));
+    await AppServices.of(context).store.setGetReady(_getReady!);
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -49,20 +38,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
       appBar: AppBar(title: const Text('Settings')),
       body: getReady == null
           ? const SizedBox.shrink()
-          : Form(
-              key: _formKey,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  NumberField(
-                    controller: getReady,
-                    label: 'Get Ready (s)',
-                    helperText: 'Countdown before every Workout',
-                  ),
-                  const SizedBox(height: 8),
-                  FilledButton(onPressed: _save, child: const Text('Save')),
-                ],
-              ),
+          : ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                SecondsField(
+                  label: 'Get Ready',
+                  value: getReady,
+                  helperText: 'Countdown before every Workout',
+                  onChanged: (picked) => setState(() => _getReady = picked),
+                ),
+                const SizedBox(height: 8),
+                FilledButton(onPressed: _save, child: const Text('Save')),
+              ],
             ),
     );
   }

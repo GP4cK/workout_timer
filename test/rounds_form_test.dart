@@ -31,38 +31,30 @@ void main() {
     await launchApp(tester);
     await openForm(tester, 'Rounds');
 
-    await enterField(tester, 'Rest (s)', '35');
+    await pickSeconds(tester, 'Rest', 35);
     expect(fieldText(tester, 'Name'), 'Rounds · 35s rest');
-    await enterField(tester, 'Target Rounds (optional)', '10');
+    await pickCount(tester, 'Target Rounds', '10');
     expect(fieldText(tester, 'Name'), 'Rounds × 10 · 35s rest');
-    await enterField(tester, 'Target Rounds (optional)', '');
+    await pickCount(tester, 'Target Rounds', 'Open-ended');
     expect(fieldText(tester, 'Name'), 'Rounds · 35s rest');
 
     await enterField(tester, 'Name', 'Halos and pullovers');
-    await enterField(tester, 'Rest (s)', '40');
+    await pickSeconds(tester, 'Rest', 40);
     expect(fieldText(tester, 'Name'), 'Halos and pullovers');
   });
 
-  testWidgets('rest must be at least 1 second', (tester) async {
-    final app = await launchApp(tester);
+  testWidgets('the Target Rounds wheel starts Open-ended, then offers 1 '
+      'to 99', (tester) async {
+    await launchApp(tester);
     await openForm(tester, 'Rounds');
 
-    await enterField(tester, 'Rest (s)', '0');
-    await saveForm(tester);
+    await openWheels(tester, 'Target Rounds');
 
-    expect(find.text('Must be at least 1'), findsOneWidget);
-    expect(await app.store.list(), isEmpty);
-  });
-
-  testWidgets('a target, when given, must be at least 1 Round', (tester) async {
-    final app = await launchApp(tester);
-    await openForm(tester, 'Rounds');
-
-    await enterField(tester, 'Target Rounds (optional)', '0');
-    await saveForm(tester);
-
-    expect(find.text('Must be at least 1'), findsOneWidget);
-    expect(await app.store.list(), isEmpty);
+    expect(wheelItems(tester, 'count'), [
+      'Open-ended',
+      for (var n = 1; n <= 99; n++) '$n',
+    ]);
+    expect(wheelItem(tester, 'count'), 'Open-ended');
   });
 
   testWidgets('Edit and Duplicate work for a Rounds Workout, with or without '
@@ -72,9 +64,9 @@ void main() {
 
     await chooseFromWorkoutMenu(tester, 'Rounds × 10 · 35s rest', 'Edit');
     expect(find.text('Edit Rounds'), findsOneWidget);
-    expect(fieldText(tester, 'Rest (s)'), '35');
-    expect(fieldText(tester, 'Target Rounds (optional)'), '10');
-    await enterField(tester, 'Target Rounds (optional)', '');
+    expect(fieldText(tester, 'Rest'), '0:35');
+    expect(fieldText(tester, 'Target Rounds'), '10');
+    await pickCount(tester, 'Target Rounds', 'Open-ended');
     await enterField(tester, 'Notes', 'Halos · pullovers');
     await saveForm(tester);
 
@@ -83,9 +75,9 @@ void main() {
 
     await chooseFromWorkoutMenu(tester, 'Rounds · 35s rest', 'Duplicate');
     expect(find.text('Duplicate Rounds'), findsOneWidget);
-    expect(fieldText(tester, 'Target Rounds (optional)'), '');
+    expect(fieldText(tester, 'Target Rounds'), 'Open-ended');
     expect(fieldText(tester, 'Notes'), 'Halos · pullovers');
-    await enterField(tester, 'Target Rounds (optional)', '8');
+    await pickCount(tester, 'Target Rounds', '8');
     await saveForm(tester);
 
     expect(find.text('Rounds · 35s rest'), findsOneWidget);

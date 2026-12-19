@@ -13,6 +13,6 @@ Future<void> createAmrap(
   await openForm(tester, 'AMRAP');
   if (name != null) await enterField(tester, 'Name', name);
   if (notes != null) await enterField(tester, 'Notes', notes);
-  if (minutes != null) await enterField(tester, 'Duration (min)', '$minutes');
+  if (minutes != null) await pickCount(tester, 'Duration', '$minutes');
   await saveForm(tester);
 }

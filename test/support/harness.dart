@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workout_timer/app.dart';
 import 'package:workout_timer/cues/cue_player.dart';
+import 'package:workout_timer/form/wheel_field.dart';
 import 'package:workout_timer/run/run_keep_alive.dart';
 import 'package:workout_timer/workout/in_memory_workout_store.dart';
 import 'package:workout_timer/workout/workout_store.dart';
@@ -104,9 +105,9 @@ Future<void> createTabata(
   await openForm(tester, 'Tabata');
   if (name != null) await enterField(tester, 'Name', name);
   if (notes != null) await enterField(tester, 'Notes', notes);
-  if (workSeconds != null) await enterField(tester, 'Work (s)', '$workSeconds');
-  if (restSeconds != null) await enterField(tester, 'Rest (s)', '$restSeconds');
-  if (rounds != null) await enterField(tester, 'Rounds', '$rounds');
+  if (workSeconds != null) await pickSeconds(tester, 'Work', workSeconds);
+  if (restSeconds != null) await pickSeconds(tester, 'Rest', restSeconds);
+  if (rounds != null) await pickCount(tester, 'Rounds', '$rounds');
   await saveForm(tester);
 }
 
@@ -128,7 +129,7 @@ Future<void> openSettings(WidgetTester tester) async {
 /// Sets the Get Ready duration through the settings screen, then returns Home.
 Future<void> setGetReady(WidgetTester tester, int seconds) async {
   await openSettings(tester);
-  await enterField(tester, 'Get Ready (s)', '$seconds');
+  await pickSeconds(tester, 'Get Ready', seconds);
   await tester.tap(find.text('Save'));
   await tester.pumpAndSettle();
 }
@@ -138,16 +139,82 @@ Future<void> enterField(WidgetTester tester, String label, String text) async {
   await tester.pump();
 }
 
-/// The text currently in the form field labelled [label].
-String fieldText(WidgetTester tester, String label) => tester
-    .widget<EditableText>(
-      find.descendant(
-        of: find.widgetWithText(TextFormField, label),
-        matching: find.byType(EditableText),
-      ),
-    )
-    .controller
-    .text;
+/// The text currently in the form field labelled [label]: what was typed,
+/// or the value shown by a wheel field.
+String fieldText(WidgetTester tester, String label) {
+  final picker = find.widgetWithText(PickerField, label);
+  if (picker.evaluate().isNotEmpty) {
+    return tester
+        .widget<Text>(
+          find.descendant(
+            of: picker,
+            matching: find.byKey(PickerField.valueKey),
+          ),
+        )
+        .data!;
+  }
+  return tester
+      .widget<EditableText>(
+        find.descendant(
+          of: find.widgetWithText(TextFormField, label),
+          matching: find.byType(EditableText),
+        ),
+      )
+      .controller
+      .text;
+}
+
+/// Taps the wheel field labelled [label] to open its wheels.
+Future<void> openWheels(WidgetTester tester, String label) async {
+  final field = find.widgetWithText(PickerField, label);
+  await tester.ensureVisible(field);
+  await tester.pumpAndSettle();
+  await tester.tap(field);
+  await tester.pumpAndSettle();
+}
+
+/// Turns the open [wheel] (minutes, seconds or count) to [item], then lets
+/// it come to rest.
+Future<void> spinWheel(WidgetTester tester, String wheel, String item) async {
+  final w = tester.widget<Wheel>(find.byKey(Key('$wheel-wheel')));
+  final index = w.items.indexOf(item);
+  expect(index, isNot(-1), reason: '"$item" is on the $wheel wheel');
+  w.controller.jumpToItem(index);
+  await tester.pumpAndSettle();
+}
+
+/// The item the open [wheel] is resting on.
+String wheelItem(WidgetTester tester, String wheel) {
+  final w = tester.widget<Wheel>(find.byKey(Key('$wheel-wheel')));
+  return w.items[w.controller.selectedItem];
+}
+
+/// The items of the open [wheel], in order.
+List<String> wheelItems(WidgetTester tester, String wheel) =>
+    tester.widget<Wheel>(find.byKey(Key('$wheel-wheel'))).items;
+
+/// Closes the open wheels with Done.
+Future<void> tapDone(WidgetTester tester) async {
+  await tester.tap(find.text('Done'));
+  await tester.pumpAndSettle();
+}
+
+/// Picks [seconds] (a multiple of 5) on the minutes and seconds wheels of the
+/// field labelled [label].
+Future<void> pickSeconds(WidgetTester tester, String label, int seconds) async {
+  await openWheels(tester, label);
+  await spinWheel(tester, 'minutes', '${seconds ~/ 60}');
+  await spinWheel(tester, 'seconds', (seconds % 60).toString().padLeft(2, '0'));
+  await tapDone(tester);
+}
+
+/// Picks [item] (a number, or e.g. "Open-ended") on the wheel of the field
+/// labelled [label].
+Future<void> pickCount(WidgetTester tester, String label, String item) async {
+  await openWheels(tester, label);
+  await spinWheel(tester, 'count', item);
+  await tapDone(tester);
+}
 
 /// Taps a Workout on Home to start it. The run starts at the current fake
 /// instant; the route transition does not delay it.

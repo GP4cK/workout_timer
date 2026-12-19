@@ -11,21 +11,21 @@ void main() {
     await openSettings(tester);
 
     expect(find.text('Settings'), findsOneWidget);
-    expect(fieldText(tester, 'Get Ready (s)'), '5');
+    expect(fieldText(tester, 'Get Ready'), '0:05');
   });
 
-  testWidgets('with Get Ready set to 3, work starts after exactly 3s', (
+  testWidgets('with Get Ready set to 10, work starts after exactly 10s', (
     tester,
   ) async {
     await launchApp(tester);
     await createTabata(tester);
-    await setGetReady(tester, 3);
+    await setGetReady(tester, 10);
 
     await startWorkout(tester, 'Tabata 20/10 × 8');
     expect(find.text('GET READY'), findsOneWidget);
-    expect(find.text('0:03'), findsOneWidget);
+    expect(find.text('0:10'), findsOneWidget);
 
-    await elapse(tester, 2.9);
+    await elapse(tester, 9.9);
     expect(find.text('GET READY'), findsOneWidget);
 
     await elapse(tester, 0.1);
@@ -36,32 +36,20 @@ void main() {
   testWidgets('Get Ready survives an app restart', (tester) async {
     final app = await launchApp(tester);
     await createTabata(tester);
-    await setGetReady(tester, 8);
+    await setGetReady(tester, 15);
 
     // Relaunch on the same Workout Store, as after killing the app.
     await tester.pumpWidget(const SizedBox.shrink());
     await TestApp(store: app.store).pump(tester);
 
     await openSettings(tester);
-    expect(fieldText(tester, 'Get Ready (s)'), '8');
+    expect(fieldText(tester, 'Get Ready'), '0:15');
     await tester.pageBack();
     await tester.pumpAndSettle();
 
     await startWorkout(tester, 'Tabata 20/10 × 8');
-    expect(find.text('0:08'), findsOneWidget);
-    await elapse(tester, 8);
+    expect(find.text('0:15'), findsOneWidget);
+    await elapse(tester, 15);
     expect(find.text('WORK'), findsOneWidget);
-  });
-
-  testWidgets('Get Ready below 1s cannot be saved', (tester) async {
-    await launchApp(tester);
-    await openSettings(tester);
-
-    await enterField(tester, 'Get Ready (s)', '0');
-    await tester.tap(find.text('Save'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Must be at least 1'), findsOneWidget);
-    expect(find.text('Settings'), findsOneWidget);
   });
 }

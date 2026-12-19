@@ -28,11 +28,11 @@ void main() {
     await openForm(tester, 'AMRAP');
 
     expect(fieldText(tester, 'Name'), 'AMRAP 30 min');
-    await enterField(tester, 'Duration (min)', '20');
+    await pickCount(tester, 'Duration', '20');
     expect(fieldText(tester, 'Name'), 'AMRAP 20 min');
 
     await enterField(tester, 'Name', 'Kettlebell carver');
-    await enterField(tester, 'Duration (min)', '25');
+    await pickCount(tester, 'Duration', '25');
     expect(fieldText(tester, 'Name'), 'Kettlebell carver');
 
     await enterField(tester, 'Notes', 'Swings / presses');
@@ -42,25 +42,15 @@ void main() {
     expect(find.text('Swings / presses'), findsOneWidget);
   });
 
-  for (final value in ['0', '']) {
-    testWidgets('an AMRAP with "$value" as its duration cannot be saved', (
-      tester,
-    ) async {
-      await launchApp(tester);
-      await openForm(tester, 'AMRAP');
+  testWidgets('the AMRAP Duration wheel offers 1 to 60 min', (tester) async {
+    await launchApp(tester);
+    await openForm(tester, 'AMRAP');
 
-      await enterField(tester, 'Duration (min)', value);
-      await tester.tap(find.text('Save'));
-      await tester.pumpAndSettle();
+    await openWheels(tester, 'Duration');
 
-      expect(find.text('Must be at least 1'), findsOneWidget);
-      expect(find.text('Save'), findsOneWidget, reason: 'still on the form');
-
-      await tester.pageBack();
-      await tester.pumpAndSettle();
-      expect(find.textContaining('No Workouts yet'), findsOneWidget);
-    });
-  }
+    expect(wheelItems(tester, 'count'), [for (var m = 1; m <= 60; m++) '$m']);
+    expect(wheelItem(tester, 'count'), '30');
+  });
 
   testWidgets('Edit and Duplicate work for an AMRAP', (tester) async {
     await launchApp(tester);
@@ -68,8 +58,8 @@ void main() {
 
     await chooseFromWorkoutMenu(tester, 'AMRAP 20 min', 'Edit');
     expect(find.text('Edit AMRAP'), findsOneWidget);
-    expect(fieldText(tester, 'Duration (min)'), '20');
-    await enterField(tester, 'Duration (min)', '30');
+    expect(fieldText(tester, 'Duration'), '20 min');
+    await pickCount(tester, 'Duration', '30');
     await enterField(tester, 'Notes', 'Swings / presses');
     await saveForm(tester);
 
@@ -78,9 +68,9 @@ void main() {
 
     await chooseFromWorkoutMenu(tester, 'AMRAP 30 min', 'Duplicate');
     expect(find.text('Duplicate AMRAP'), findsOneWidget);
-    expect(fieldText(tester, 'Duration (min)'), '30');
+    expect(fieldText(tester, 'Duration'), '30 min');
     expect(fieldText(tester, 'Notes'), 'Swings / presses');
-    await enterField(tester, 'Duration (min)', '12');
+    await pickCount(tester, 'Duration', '12');
     await saveForm(tester);
 
     expect(find.text('AMRAP 30 min'), findsOneWidget);
