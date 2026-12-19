@@ -1,8 +1,5 @@
 import '../workout/workout.dart';
 
-/// Get Ready duration until it becomes an app-wide setting.
-const defaultGetReady = Duration(seconds: 5);
-
 enum RunPhase { getReady, work, rest, done }
 
 /// A sound the run asks for at one instant.
@@ -61,7 +58,7 @@ class WorkoutRun {
   WorkoutRun({
     required this.workout,
     required this.startedAt,
-    this.getReady = defaultGetReady,
+    required this.getReady,
   }) : _timeline = _timelineOf(workout.params);
 
   final Workout workout;
@@ -71,6 +68,7 @@ class WorkoutRun {
 
   int? get _totalRounds => switch (workout.params) {
     TabataParams(:final rounds) => rounds,
+    EmomParams(:final minutes) => minutes,
   };
 
   RunState stateAt(DateTime now) {
@@ -174,5 +172,9 @@ List<_Interval> _timelineOf(WorkoutParams params) => switch (params) {
       // No rest after the final Round.
       if (r < rounds) _Interval(RunPhase.rest, r, rest),
     ],
+  ],
+  EmomParams(:final minutes) => [
+    for (var r = 1; r <= minutes; r++)
+      _Interval(RunPhase.work, r, EmomParams.round),
   ],
 };

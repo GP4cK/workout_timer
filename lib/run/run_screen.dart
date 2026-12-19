@@ -12,9 +12,10 @@ import 'workout_run.dart';
 
 /// Runs a Workout full-screen.
 class RunScreen extends StatefulWidget {
-  const RunScreen({super.key, required this.workout});
+  const RunScreen({super.key, required this.workout, required this.getReady});
 
   final Workout workout;
+  final Duration getReady;
 
   @override
   State<RunScreen> createState() => _RunScreenState();
@@ -39,8 +40,10 @@ class _RunScreenState extends State<RunScreen> {
     _run = WorkoutRun(
       workout: widget.workout,
       startedAt: _services.clock.now(),
+      getReady: widget.getReady,
     );
     _cuesPlayedUpTo = _run.startedAt;
+    unawaited(_services.keepAlive.start(workoutName: widget.workout.name));
     _ticker = Timer.periodic(_refresh, (_) => _tick());
   }
 
@@ -48,7 +51,13 @@ class _RunScreenState extends State<RunScreen> {
     final now = _services.clock.now();
     _playCuesUpTo(now);
     setState(() {});
-    if (_run.stateAt(now).isDone) _ticker?.cancel();
+    if (_run.stateAt(now).isDone) _endRun();
+  }
+
+  /// No more cues or updates, and the phone returns to normal.
+  void _endRun() {
+    _ticker?.cancel();
+    unawaited(_services.keepAlive.stop());
   }
 
   void _playCuesUpTo(DateTime now) {
@@ -69,7 +78,8 @@ class _RunScreenState extends State<RunScreen> {
 
   @override
   void dispose() {
-    _ticker?.cancel();
+    // Covers leaving the run screen by any route, e.g. the system back button.
+    _endRun();
     super.dispose();
   }
 
@@ -83,7 +93,7 @@ class _RunScreenState extends State<RunScreen> {
   /// Abandons the run: no more cues or updates, even while the screen is
   /// still animating away.
   void _stop() {
-    _ticker?.cancel();
+    _endRun();
     Navigator.of(context).pop();
   }
 }
@@ -132,7 +142,8 @@ class _RunView extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
-                              'ROUND',
+                              // An EMOM Round is a minute.
+                              workout.params is EmomParams ? 'MINUTE' : 'ROUND',
                               style: text(16).copyWith(letterSpacing: 2),
                             ),
                             Flexible(

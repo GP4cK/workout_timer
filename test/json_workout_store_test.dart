@@ -36,6 +36,12 @@ void main() {
           rounds: 10,
         ),
       ),
+      'EMOM': const Workout(
+        id: 'emom-1',
+        name: 'EMOM 30 min',
+        notes: '1-2-3… rep ladder',
+        params: EmomParams(minutes: 30),
+      ),
     };
 
     workoutsByType.forEach((type, workout) {
@@ -76,6 +82,37 @@ void main() {
     await store.delete('a');
 
     expect(await relaunch().list(), isEmpty);
+  });
+
+  test('Get Ready is 5s until it is set', () async {
+    expect(await relaunch().getReady(), const Duration(seconds: 5));
+  });
+
+  test('Get Ready survives a relaunch, alongside the Workouts', () async {
+    final workout = Workout.create(id: 'a', params: const TabataParams());
+    final store = relaunch();
+    await store.save(workout);
+    await store.setGetReady(const Duration(seconds: 3));
+
+    final relaunched = relaunch();
+    expect(await relaunched.getReady(), const Duration(seconds: 3));
+    expect(await relaunched.list(), [workout]);
+
+    // Changing the Workouts afterwards keeps the setting.
+    await relaunched.delete('a');
+    expect(await relaunch().getReady(), const Duration(seconds: 3));
+  });
+
+  test('loads Get Ready from the JSON document format', () async {
+    await file.writeAsString('''
+{
+  "version": 1,
+  "settings": {"getReadySeconds": 10},
+  "workouts": []
+}
+''');
+
+    expect(await relaunch().getReady(), const Duration(seconds: 10));
   });
 
   test('loads Workouts from the JSON document format', () async {

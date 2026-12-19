@@ -4,7 +4,9 @@ import '../app.dart';
 import '../form/form_intent.dart';
 import '../form/workout_type_picker.dart';
 import '../run/run_screen.dart';
+import '../settings/settings_screen.dart';
 import '../workout/workout.dart';
+import '../workout/workout_store.dart';
 
 /// The list of saved Workouts.
 class HomeScreen extends StatefulWidget {
@@ -17,6 +19,9 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   List<Workout>? _workouts;
 
+  /// Loaded with the list, so starting a Workout needs no extra wait.
+  Duration _getReady = defaultGetReady;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -24,8 +29,21 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _reload() async {
-    final workouts = await AppServices.of(context).store.list();
-    if (mounted) setState(() => _workouts = workouts);
+    final store = AppServices.of(context).store;
+    final workouts = await store.list();
+    final getReady = await store.getReady();
+    if (!mounted) return;
+    setState(() {
+      _workouts = workouts;
+      _getReady = getReady;
+    });
+  }
+
+  Future<void> _openSettings() async {
+    await Navigator.of(
+      context,
+    ).push<void>(MaterialPageRoute(builder: (_) => const SettingsScreen()));
+    await _reload();
   }
 
   Future<void> _create() async {
@@ -37,7 +55,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _start(Workout workout) {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => RunScreen(workout: workout)),
+      MaterialPageRoute<void>(
+        builder: (_) => RunScreen(workout: workout, getReady: _getReady),
+      ),
     );
   }
 
@@ -85,7 +105,16 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final workouts = _workouts;
     return Scaffold(
-      appBar: AppBar(title: const Text('Workouts')),
+      appBar: AppBar(
+        title: const Text('Workouts'),
+        actions: [
+          IconButton(
+            tooltip: 'Settings',
+            icon: const Icon(Icons.settings),
+            onPressed: _openSettings,
+          ),
+        ],
+      ),
       body: switch (workouts) {
         null => const SizedBox.shrink(),
         [] => const _EmptyHint(),

@@ -4,6 +4,7 @@ import 'workout_store.dart';
 /// Keeps Workouts in memory only; they are lost when the app closes.
 class InMemoryWorkoutStore implements WorkoutStore {
   final List<Workout> _workouts = [];
+  Duration _getReady = defaultGetReady;
 
   @override
   Future<List<Workout>> list() async => List.unmodifiable(_workouts);
@@ -21,4 +22,10 @@ class InMemoryWorkoutStore implements WorkoutStore {
   @override
   Future<void> delete(String id) async =>
       _workouts.removeWhere((w) => w.id == id);
+
+  @override
+  Future<Duration> getReady() async => _getReady;
+
+  @override
+  Future<void> setGetReady(Duration getReady) async => _getReady = getReady;
 }
