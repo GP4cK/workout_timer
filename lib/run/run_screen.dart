@@ -133,9 +133,7 @@ class _RunView extends StatelessWidget {
                           children: [
                             Text(
                               // An EMOM Round is a minute.
-                              workout.params is EmomParams
-                                  ? 'MINUTE'
-                                  : 'ROUND',
+                              workout.params is EmomParams ? 'MINUTE' : 'ROUND',
                               style: text(16).copyWith(letterSpacing: 2),
                             ),
                             Flexible(
