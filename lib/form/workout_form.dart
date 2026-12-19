@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app.dart';
 import '../workout/workout.dart';
+import '../workout/workout_type_display.dart';
 import 'form_intent.dart';
 import 'name_and_notes.dart';
 
@@ -14,7 +15,7 @@ class WorkoutForm extends StatefulWidget {
   const WorkoutForm({
     super.key,
     required this.intent,
-    required this.workoutType,
+    required this.defaults,
     required this.details,
     required this.params,
     required this.fields,
@@ -22,8 +23,8 @@ class WorkoutForm extends StatefulWidget {
 
   final WorkoutFormIntent intent;
 
-  /// The Workout Type's name, for the title.
-  final String workoutType;
+  /// The Workout Type's default parameters, which name it in the title.
+  final WorkoutParams defaults;
   final NameAndNotesController details;
 
   /// The parameters as entered; only read once the form is valid.
@@ -52,7 +53,11 @@ class _WorkoutFormState extends State<WorkoutForm> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.intent.title(widget.workoutType))),
+      appBar: AppBar(
+        title: Text(
+          widget.intent.title(WorkoutTypeDisplay.of(widget.defaults).label),
+        ),
+      ),
       body: Form(
         key: _formKey,
         child: ListView(

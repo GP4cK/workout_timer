@@ -43,7 +43,7 @@ class _AmrapFormState extends State<AmrapForm> {
   Widget build(BuildContext context) {
     return WorkoutForm(
       intent: widget.intent,
-      workoutType: 'AMRAP',
+      defaults: _defaults,
       details: _details,
       params: () => _params,
       fields: [

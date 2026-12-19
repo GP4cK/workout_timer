@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../format.dart';
 import '../workout/workout.dart';
+import '../workout/workout_type_display.dart';
 import 'phase_colours.dart';
 import 'workout_run.dart';
 
@@ -38,7 +39,7 @@ class EndView extends StatelessWidget {
               Text('${state.roundsDone}', style: text(72, FontWeight.w800)),
               const SizedBox(height: 16),
               Expanded(
-                child: workout.params is RoundsParams
+                child: WorkoutTypeDisplay.of(workout.params).listsRoundTimes
                     ? _RoundTimes(state.roundTimes, style: text(20))
                     : const SizedBox.shrink(),
               ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../workout/workout.dart';
+import '../workout/workout_type_display.dart';
 import 'amrap_form.dart';
 import 'emom_form.dart';
 import 'form_intent.dart';
@@ -19,43 +20,42 @@ class WorkoutTypePicker extends StatelessWidget {
     if (saved != null && context.mounted) Navigator.of(context).pop(saved);
   }
 
+  /// The Workout Types, in the order offered.
+  static const _types = <WorkoutParams>[
+    EmomParams(),
+    TabataParams(),
+    RoundsParams(),
+    AmrapParams(),
+  ];
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('New Workout')),
       body: ListView(
         children: [
-          ListTile(
-            title: const Text('EMOM'),
-            subtitle: const Text('A new Round every minute'),
-            onTap: () => _open(context, const EmomForm()),
-          ),
-          ListTile(
-            title: const Text('Tabata'),
-            subtitle: const Text('Work and rest alternating'),
-            onTap: () => _open(context, const TabataForm()),
-          ),
-          ListTile(
-            title: const Text('Rounds'),
-            subtitle: const Text('Untimed work, then a timed rest'),
-            onTap: () => _open(context, const RoundsForm()),
-          ),
-          ListTile(
-            title: const Text('AMRAP'),
-            subtitle: const Text('As many Rounds as possible in a set time'),
-            onTap: () => _open(context, const AmrapForm()),
-          ),
+          for (final type in _types)
+            ListTile(
+              title: Text(WorkoutTypeDisplay.of(type).label),
+              subtitle: Text(WorkoutTypeDisplay.of(type).description),
+              onTap: () =>
+                  _open(context, workoutForm(type, const CreateWorkout())),
+            ),
         ],
       ),
     );
   }
 }
 
-/// The form of [intent]'s saved Workout's Workout Type, filled from it.
-Widget savedWorkoutForm(FromSavedWorkout intent) =>
-    switch (intent.original.params) {
+/// The form of [type]'s Workout Type, opened for [intent].
+Widget workoutForm(WorkoutParams type, WorkoutFormIntent intent) =>
+    switch (type) {
       EmomParams() => EmomForm(intent: intent),
       TabataParams() => TabataForm(intent: intent),
       RoundsParams() => RoundsForm(intent: intent),
       AmrapParams() => AmrapForm(intent: intent),
     };
+
+/// The form of [intent]'s saved Workout's Workout Type, filled from it.
+Widget savedWorkoutForm(FromSavedWorkout intent) =>
+    workoutForm(intent.original.params, intent);

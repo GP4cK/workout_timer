@@ -58,7 +58,7 @@ class _TabataFormState extends State<TabataForm> {
     final params = _params;
     return WorkoutForm(
       intent: widget.intent,
-      workoutType: 'Tabata',
+      defaults: _defaults,
       details: _details,
       params: () => _params,
       fields: [

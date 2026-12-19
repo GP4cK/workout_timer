@@ -54,7 +54,7 @@ class _RoundsFormState extends State<RoundsForm> {
   Widget build(BuildContext context) {
     return WorkoutForm(
       intent: widget.intent,
-      workoutType: 'Rounds',
+      defaults: _defaults,
       details: _details,
       params: () => _params,
       fields: [

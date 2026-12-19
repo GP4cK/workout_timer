@@ -6,6 +6,7 @@ import '../app.dart';
 import '../confirm.dart';
 import '../format.dart';
 import '../workout/workout.dart';
+import '../workout/workout_type_display.dart';
 import 'big_clock.dart';
 import 'end_view.dart';
 import 'phase_colours.dart';
@@ -138,7 +139,7 @@ class _RunView extends StatelessWidget {
   Widget build(BuildContext context) {
     final bg = phaseColour(state.phase);
     final fg = textColourOn(bg);
-    final counter = _counterOf(workout, state);
+    final display = WorkoutTypeDisplay.of(workout.params);
     final canTap = state.actions.contains(RunAction.tap);
     TextStyle text(double size, [FontWeight weight = FontWeight.w700]) =>
         TextStyle(color: fg, fontSize: size, fontWeight: weight);
@@ -171,18 +172,20 @@ class _RunView extends StatelessWidget {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text(
-                                counter.label,
+                                display.counterLabel,
                                 style: text(16).copyWith(letterSpacing: 2),
                               ),
                               Flexible(
                                 child: FittedBox(
                                   child: Text(
-                                    '${counter.value}',
+                                    display.counterShowsRoundsDone
+                                        ? '${state.roundsDone}'
+                                        : '${state.round}',
                                     style: text(160, FontWeight.w900),
                                   ),
                                 ),
                               ),
-                              if (counter.total case final total?)
+                              if (state.totalRounds case final total?)
                                 Text('of $total', style: text(24)),
                             ],
                           ),
@@ -210,14 +213,21 @@ class _RunView extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              if (_secondaryLine(workout, state)
-                                  case final line?)
-                                Text(line, style: text(20)),
-                              if (canTap)
+                              // Only Workout Types whose Rounds the athlete
+                              // counts have Round times.
+                              if (state.lastRoundTime case final last?)
+                                Text(
+                                  'Last Round ${formatElapsed(last)}',
+                                  style: text(20),
+                                ),
+                              if ((canTap, display.tapHint) case (
+                                true,
+                                final hint?,
+                              ))
                                 Padding(
                                   padding: const EdgeInsets.only(top: 8),
                                   child: Text(
-                                    _tapHint(workout),
+                                    hint,
                                     style: text(
                                       13,
                                     ).copyWith(letterSpacing: 1.5),
@@ -260,40 +270,6 @@ class _RunView extends StatelessWidget {
     );
   }
 }
-
-/// What the top third counts: its label, the number, and the total if any.
-typedef _Counter = ({String label, int value, int? total});
-
-_Counter _counterOf(Workout workout, RunState state) =>
-    switch (workout.params) {
-      AmrapParams() => (
-        label: 'ROUNDS DONE',
-        value: state.roundsDone,
-        total: null,
-      ),
-      // An EMOM Round is a minute.
-      EmomParams() => (
-        label: 'MINUTE',
-        value: state.round,
-        total: state.totalRounds,
-      ),
-      _ => (label: 'ROUND', value: state.round, total: state.totalRounds),
-    };
-
-/// The line below the clock, if the Workout Type has one.
-String? _secondaryLine(Workout workout, RunState state) =>
-    switch ((workout.params, state.lastRoundTime)) {
-      (AmrapParams() || RoundsParams(), final last?) =>
-        'Last Round ${formatElapsed(last)}',
-      _ => null,
-    };
-
-/// What tapping anywhere does, shown while it is available.
-String _tapHint(Workout workout) => switch (workout.params) {
-  AmrapParams() => 'TAP ANYWHERE TO COUNT A ROUND',
-  RoundsParams() => 'TAP ANYWHERE WHEN ROUND IS DONE',
-  _ => 'TAP ANYWHERE',
-};
 
 /// The darker band along the bottom: large full-width buttons for the
 /// commands available right now, or the Workout name when there are none.

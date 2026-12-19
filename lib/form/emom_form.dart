@@ -43,7 +43,7 @@ class _EmomFormState extends State<EmomForm> {
   Widget build(BuildContext context) {
     return WorkoutForm(
       intent: widget.intent,
-      workoutType: 'EMOM',
+      defaults: _defaults,
       details: _details,
       params: () => _params,
       fields: [
