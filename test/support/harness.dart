@@ -82,6 +82,40 @@ Future<void> createTabata(
   if (workSeconds != null) await enterField(tester, 'Work (s)', '$workSeconds');
   if (restSeconds != null) await enterField(tester, 'Rest (s)', '$restSeconds');
   if (rounds != null) await enterField(tester, 'Rounds', '$rounds');
+  await saveForm(tester);
+}
+
+/// Creates an AMRAP through the UI: + → AMRAP → fill the form → Save.
+/// Fields left null keep the form's defaults.
+Future<void> createAmrap(
+  WidgetTester tester, {
+  int? minutes,
+  String? name,
+  String? notes,
+}) async {
+  await openAmrapForm(tester);
+  if (name != null) await enterField(tester, 'Name', name);
+  if (notes != null) await enterField(tester, 'Notes', notes);
+  if (minutes != null) await enterField(tester, 'Duration (min)', '$minutes');
+  await saveForm(tester);
+}
+
+Future<void> openTabataForm(WidgetTester tester) =>
+    openWorkoutForm(tester, 'Tabata');
+
+Future<void> openAmrapForm(WidgetTester tester) =>
+    openWorkoutForm(tester, 'AMRAP');
+
+/// + → pick the Workout Type named [type].
+Future<void> openWorkoutForm(WidgetTester tester, String type) async {
+  await tester.tap(find.byTooltip('New Workout'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(type));
+  await tester.pumpAndSettle();
+}
+
+/// Scrolls the Workout form down to Save and taps it.
+Future<void> saveForm(WidgetTester tester) async {
   await tester.scrollUntilVisible(
     find.text('Save'),
     200,
@@ -92,13 +126,6 @@ Future<void> createTabata(
   await tester.ensureVisible(find.text('Save'));
   await tester.pumpAndSettle();
   await tester.tap(find.text('Save'));
-  await tester.pumpAndSettle();
-}
-
-Future<void> openTabataForm(WidgetTester tester) async {
-  await tester.tap(find.byTooltip('New Workout'));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('Tabata'));
   await tester.pumpAndSettle();
 }
 

@@ -71,6 +71,7 @@ class WorkoutRun {
 
   int? get _totalRounds => switch (workout.params) {
     TabataParams(:final rounds) => rounds,
+    AmrapParams() => null,
   };
 
   RunState stateAt(DateTime now) {
@@ -175,4 +176,6 @@ List<_Interval> _timelineOf(WorkoutParams params) => switch (params) {
       if (r < rounds) _Interval(RunPhase.rest, r, rest),
     ],
   ],
+  // A single countdown: Rounds are counted by the athlete, not the clock.
+  AmrapParams(:final duration) => [_Interval(RunPhase.work, 1, duration)],
 };

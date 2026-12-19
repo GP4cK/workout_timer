@@ -14,6 +14,14 @@ import 'workout.dart';
 ///       "notes": "",
 ///       "type": "tabata",
 ///       "params": {"workSeconds": 20, "restSeconds": 10, "rounds": 8}
+///     },
+///     {
+///       "id": "…",
+///       "name": "AMRAP 30 min",
+///       "hasAutomaticName": true,
+///       "notes": "",
+///       "type": "amrap",
+///       "params": {"durationSeconds": 1800}
 ///     }
 ///   ]
 /// }
@@ -50,6 +58,10 @@ Map<String, Object?> workoutToJson(Workout workout) => {
         'rounds': rounds,
       },
     },
+    AmrapParams(:final duration) => {
+      'type': 'amrap',
+      'params': {'durationSeconds': duration.inSeconds},
+    },
   },
 };
 
@@ -70,6 +82,9 @@ WorkoutParams _paramsFromJson(String type, Map<String, Object?> p) =>
         work: Duration(seconds: p['workSeconds']! as int),
         rest: Duration(seconds: p['restSeconds']! as int),
         rounds: p['rounds']! as int,
+      ),
+      'amrap' => AmrapParams(
+        duration: Duration(seconds: p['durationSeconds']! as int),
       ),
       _ => throw FormatException('Unknown Workout Type: $type'),
     };

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../app.dart';
 import '../format.dart';
 import '../workout/workout.dart';
 import 'name_and_notes.dart';
+import 'number_field.dart';
 
 /// Creates a Tabata. Pops with the saved Workout.
 class TabataForm extends StatefulWidget {
@@ -34,9 +34,9 @@ class _TabataFormState extends State<TabataForm> {
 
   /// The parameters as entered, or null while any field is invalid.
   TabataParams? get _params {
-    final work = _atLeastOne(_work.text);
-    final rest = _atLeastOne(_rest.text);
-    final rounds = _atLeastOne(_rounds.text);
+    final work = atLeastOne(_work.text);
+    final rest = atLeastOne(_rest.text);
+    final rounds = atLeastOne(_rounds.text);
     if (work == null || rest == null || rounds == null) return null;
     return TabataParams(
       work: Duration(seconds: work),
@@ -76,17 +76,17 @@ class _TabataFormState extends State<TabataForm> {
           padding: const EdgeInsets.all(16),
           children: [
             WorkoutNameField(controller: _details),
-            _NumberField(
+            NumberField(
               controller: _work,
               label: 'Work (s)',
               onChanged: _changed,
             ),
-            _NumberField(
+            NumberField(
               controller: _rest,
               label: 'Rest (s)',
               onChanged: _changed,
             ),
-            _NumberField(
+            NumberField(
               controller: _rounds,
               label: 'Rounds',
               onChanged: _changed,
@@ -104,37 +104,4 @@ class _TabataFormState extends State<TabataForm> {
       ),
     );
   }
-}
-
-class _NumberField extends StatelessWidget {
-  const _NumberField({
-    required this.controller,
-    required this.label,
-    required this.onChanged,
-  });
-
-  final TextEditingController controller;
-  final String label;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: TextFormField(
-        controller: controller,
-        decoration: InputDecoration(labelText: label),
-        keyboardType: TextInputType.number,
-        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        onChanged: onChanged,
-        validator: (text) =>
-            _atLeastOne(text ?? '') == null ? 'Must be at least 1' : null,
-      ),
-    );
-  }
-}
-
-int? _atLeastOne(String text) {
-  final n = int.tryParse(text);
-  return n != null && n >= 1 ? n : null;
 }

@@ -36,6 +36,12 @@ void main() {
           rounds: 10,
         ),
       ),
+      'AMRAP': const Workout(
+        id: 'amrap-1',
+        name: 'AMRAP 30 min',
+        notes: 'Swings / presses / squats / push ups',
+        params: AmrapParams(duration: Duration(minutes: 30)),
+      ),
     };
 
     workoutsByType.forEach((type, workout) {
