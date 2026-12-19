@@ -34,6 +34,10 @@ class TestApp {
   final RecordingCuePlayer cuePlayer;
 
   Future<void> pump(WidgetTester tester) async {
+    // A portrait phone screen (the app is portrait only).
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       WorkoutTimerApp(
         // Inside a widget test, the zone clock is the binding's fake clock.
@@ -85,6 +89,9 @@ Future<void> enterField(WidgetTester tester, String label, String text) async {
 /// instant; the route transition does not delay it.
 Future<void> startWorkout(WidgetTester tester, String name) async {
   await tester.tap(find.text(name));
+  await tester.pump();
+  // The pushed route is offstage for its first frame (Hero measurement);
+  // a second frame at the same instant puts it on screen.
   await tester.pump();
 }
 

@@ -1,0 +1,208 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../app.dart';
+import '../format.dart';
+import '../workout/workout.dart';
+import 'big_clock.dart';
+import 'end_view.dart';
+import 'phase_colours.dart';
+import 'workout_run.dart';
+
+/// Runs a Workout full-screen.
+class RunScreen extends StatefulWidget {
+  const RunScreen({super.key, required this.workout});
+
+  final Workout workout;
+
+  @override
+  State<RunScreen> createState() => _RunScreenState();
+}
+
+class _RunScreenState extends State<RunScreen> {
+  /// How often the screen re-reads the run state. The state itself comes from
+  /// the clock, so this only bounds how stale the display can be.
+  static const _refresh = Duration(milliseconds: 100);
+
+  late final AppServices _services;
+  late final WorkoutRun _run;
+  Timer? _ticker;
+
+  @override
+  void initState() {
+    super.initState();
+    _services = AppServices.of(context);
+    _run = WorkoutRun(
+      workout: widget.workout,
+      startedAt: _services.clock.now(),
+    );
+    _ticker = Timer.periodic(_refresh, (_) => _tick());
+  }
+
+  void _tick() {
+    setState(() {});
+    if (_run.stateAt(_services.clock.now()).isDone) _ticker?.cancel();
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = _run.stateAt(_services.clock.now());
+    if (state.isDone) return EndView(workout: widget.workout, state: state);
+    return _RunView(workout: widget.workout, state: state);
+  }
+}
+
+/// Layout B, "counter first": phase label on top, the Round counter in the
+/// top third, the clock in the bottom two thirds, and a darker band along
+/// the bottom.
+class _RunView extends StatelessWidget {
+  const _RunView({required this.workout, required this.state});
+
+  final Workout workout;
+  final RunState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = phaseColour(state.phase);
+    final fg = textColourOn(bg);
+    final band = Color.lerp(bg, Colors.black, 0.25)!;
+    TextStyle text(double size, [FontWeight weight = FontWeight.w700]) =>
+        TextStyle(color: fg, fontSize: size, fontWeight: weight);
+
+    return Scaffold(
+      key: const Key('run-screen'),
+      backgroundColor: bg,
+      body: Column(
+        children: [
+          Expanded(
+            child: SafeArea(
+              bottom: false,
+              child: Stack(
+                children: [
+                  Column(
+                    children: [
+                      const SizedBox(height: 12),
+                      Text(
+                        _phaseLabel(state.phase),
+                        style: text(24, FontWeight.w900),
+                      ),
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'ROUND',
+                              style: text(16).copyWith(letterSpacing: 2),
+                            ),
+                            Flexible(
+                              child: FittedBox(
+                                child: Text(
+                                  '${state.round}',
+                                  style: text(160, FontWeight.w900),
+                                ),
+                              ),
+                            ),
+                            if (state.totalRounds case final total?)
+                              Text('of $total', style: text(24)),
+                          ],
+                        ),
+                      ),
+                      Divider(
+                        color: fg.withValues(alpha: 0.4),
+                        indent: 32,
+                        endIndent: 32,
+                        thickness: 2,
+                      ),
+                      Expanded(
+                        flex: 2,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: BigClock(
+                            state.clockCountsUp
+                                ? formatElapsed(state.clock)
+                                : formatRemaining(state.clock),
+                            color: fg,
+                          ),
+                        ),
+                      ),
+                      if (workout.notes.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+                          child: Text(
+                            workout.notes,
+                            textAlign: TextAlign.center,
+                            style: text(
+                              13,
+                              FontWeight.w400,
+                            ).copyWith(color: fg.withValues(alpha: 0.75)),
+                          ),
+                        ),
+                    ],
+                  ),
+                  Positioned(
+                    left: 4,
+                    top: 4,
+                    child: IconButton(
+                      tooltip: 'Stop',
+                      icon: Icon(Icons.close, color: fg.withValues(alpha: 0.7)),
+                      onPressed: () => _confirmStop(context),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          ColoredBox(
+            color: band,
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: SizedBox(
+                  height: 64,
+                  width: double.infinity,
+                  child: Center(child: Text(workout.name, style: text(16))),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Asks before abandoning the run; confirming returns Home with no end screen.
+Future<void> _confirmStop(BuildContext context) async {
+  final stop = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Stop the Workout?'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: const Text('Stop'),
+        ),
+      ],
+    ),
+  );
+  if (stop == true && context.mounted) Navigator.of(context).pop();
+}
+
+String _phaseLabel(RunPhase phase) => switch (phase) {
+  RunPhase.getReady => 'GET READY',
+  RunPhase.work => 'WORK',
+  RunPhase.rest => 'REST',
+  RunPhase.done => 'DONE',
+};

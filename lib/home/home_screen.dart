@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app.dart';
 import '../form/workout_type_picker.dart';
+import '../run/run_screen.dart';
 import '../workout/workout.dart';
 
 /// The list of saved Workouts.
@@ -33,6 +34,12 @@ class _HomeScreenState extends State<HomeScreen> {
     await _reload();
   }
 
+  void _start(Workout workout) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => RunScreen(workout: workout)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final workouts = _workouts;
@@ -42,7 +49,10 @@ class _HomeScreenState extends State<HomeScreen> {
         null => const SizedBox.shrink(),
         [] => const _EmptyHint(),
         _ => ListView(
-          children: [for (final w in workouts) ListTile(title: Text(w.name))],
+          children: [
+            for (final w in workouts)
+              ListTile(title: Text(w.name), onTap: () => _start(w)),
+          ],
         ),
       },
       floatingActionButton: FloatingActionButton(
