@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workout_timer/app.dart';
 import 'package:workout_timer/cues/cue_player.dart';
+import 'package:workout_timer/run/run_keep_alive.dart';
 import 'package:workout_timer/workout/in_memory_workout_store.dart';
 import 'package:workout_timer/workout/workout_store.dart';
 
@@ -22,16 +23,39 @@ class RecordingCuePlayer implements CuePlayer {
   void end() => cues.add(RecordedCue.end);
 }
 
-/// The app wired with the three test fakes: the test binding's fake time
+/// Stands in for the platform keep-alive: remembers whether a run is
+/// currently being kept alive, and for which Workout.
+class FakeRunKeepAlive implements RunKeepAlive {
+  bool isActive = false;
+  String? workoutName;
+
+  @override
+  Future<void> start({required String workoutName}) async {
+    isActive = true;
+    this.workoutName = workoutName;
+  }
+
+  @override
+  Future<void> stop() async {
+    isActive = false;
+  }
+}
+
+/// The app wired with the test fakes: the test binding's fake time
 /// (advanced with `tester.pump(duration)`), an in-memory Workout Store and a
-/// recording Cue Player.
+/// recording Cue Player and a fake Run keep-alive.
 class TestApp {
-  TestApp({WorkoutStore? store, RecordingCuePlayer? cuePlayer})
-    : store = store ?? InMemoryWorkoutStore(),
-      cuePlayer = cuePlayer ?? RecordingCuePlayer();
+  TestApp({
+    WorkoutStore? store,
+    RecordingCuePlayer? cuePlayer,
+    FakeRunKeepAlive? keepAlive,
+  }) : store = store ?? InMemoryWorkoutStore(),
+       cuePlayer = cuePlayer ?? RecordingCuePlayer(),
+       keepAlive = keepAlive ?? FakeRunKeepAlive();
 
   final WorkoutStore store;
   final RecordingCuePlayer cuePlayer;
+  final FakeRunKeepAlive keepAlive;
 
   Future<void> pump(WidgetTester tester) async {
     // A portrait phone screen (the app is portrait only).
@@ -44,6 +68,7 @@ class TestApp {
         clock: clock,
         store: store,
         cuePlayer: cuePlayer,
+        keepAlive: keepAlive,
       ),
     );
     await tester.pump();
