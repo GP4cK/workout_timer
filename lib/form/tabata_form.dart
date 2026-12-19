@@ -1,0 +1,127 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../app.dart';
+import '../format.dart';
+import '../workout/workout.dart';
+
+/// Creates a Tabata. Pops with the saved Workout.
+class TabataForm extends StatefulWidget {
+  const TabataForm({super.key});
+
+  @override
+  State<TabataForm> createState() => _TabataFormState();
+}
+
+class _TabataFormState extends State<TabataForm> {
+  static const _defaults = TabataParams();
+
+  final _formKey = GlobalKey<FormState>();
+  late final _work = TextEditingController(text: '${_defaults.work.inSeconds}');
+  late final _rest = TextEditingController(text: '${_defaults.rest.inSeconds}');
+  late final _rounds = TextEditingController(text: '${_defaults.rounds}');
+
+  @override
+  void dispose() {
+    _work.dispose();
+    _rest.dispose();
+    _rounds.dispose();
+    super.dispose();
+  }
+
+  /// The parameters as entered, or null while any field is invalid.
+  TabataParams? get _params {
+    final work = _atLeastOne(_work.text);
+    final rest = _atLeastOne(_rest.text);
+    final rounds = _atLeastOne(_rounds.text);
+    if (work == null || rest == null || rounds == null) return null;
+    return TabataParams(
+      work: Duration(seconds: work),
+      rest: Duration(seconds: rest),
+      rounds: rounds,
+    );
+  }
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    final services = AppServices.of(context);
+    final workout = Workout.create(
+      id: newWorkoutId(services.clock.now()),
+      params: _params!,
+    );
+    await services.store.save(workout);
+    if (mounted) Navigator.of(context).pop(workout);
+  }
+
+  void _changed(String _) => setState(() {});
+
+  @override
+  Widget build(BuildContext context) {
+    final params = _params;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Tabata')),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            _NumberField(
+              controller: _work,
+              label: 'Work (s)',
+              onChanged: _changed,
+            ),
+            _NumberField(
+              controller: _rest,
+              label: 'Rest (s)',
+              onChanged: _changed,
+            ),
+            _NumberField(
+              controller: _rounds,
+              label: 'Rounds',
+              onChanged: _changed,
+            ),
+            Text(switch (params) {
+              null => 'Total time –',
+              final p => 'Total time ${formatElapsed(p.totalTime)}',
+            }, style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 24),
+            FilledButton(onPressed: _save, child: const Text('Save')),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NumberField extends StatelessWidget {
+  const _NumberField({
+    required this.controller,
+    required this.label,
+    required this.onChanged,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: TextFormField(
+        controller: controller,
+        decoration: InputDecoration(labelText: label),
+        keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        onChanged: onChanged,
+        validator: (text) =>
+            _atLeastOne(text ?? '') == null ? 'Must be at least 1' : null,
+      ),
+    );
+  }
+}
+
+int? _atLeastOne(String text) {
+  final n = int.tryParse(text);
+  return n != null && n >= 1 ? n : null;
+}
