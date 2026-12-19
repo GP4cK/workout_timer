@@ -8,8 +8,9 @@ import '../run/run_screen.dart';
 import '../settings/settings_screen.dart';
 import '../workout/workout.dart';
 import '../workout/workout_store.dart';
+import 'workout_card.dart';
 
-/// The list of saved Workouts.
+/// The saved Workouts, as cards that start them.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -99,59 +100,59 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final workouts = _workouts;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Workouts'),
-        actions: [
-          IconButton(
-            tooltip: 'Settings',
-            icon: const Icon(Icons.settings),
-            onPressed: _openSettings,
+      body: CustomScrollView(
+        slivers: [
+          SliverAppBar.large(
+            title: const Text('Workouts'),
+            actions: [
+              IconButton(
+                tooltip: 'Settings',
+                icon: const Icon(Icons.settings),
+                onPressed: _openSettings,
+              ),
+            ],
           ),
+          switch (workouts) {
+            null => const SliverToBoxAdapter(),
+            [] => const SliverFillRemaining(
+              hasScrollBody: false,
+              child: _EmptyHint(),
+            ),
+            _ => SliverPadding(
+              // Room below the last card for the New Workout button.
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 96),
+              sliver: SliverList.separated(
+                itemCount: workouts.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 12),
+                itemBuilder: (_, i) => _card(workouts[i]),
+              ),
+            ),
+          },
         ],
       ),
-      body: switch (workouts) {
-        null => const SizedBox.shrink(),
-        [] => const _EmptyHint(),
-        _ => ListView(
-          children: [
-            for (final w in workouts)
-              ListTile(
-                title: Text(w.name),
-                subtitle: w.notes.isEmpty
-                    ? null
-                    : Text(
-                        w.notes,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                onTap: () => _start(w),
-                trailing: PopupMenuButton<_RowAction>(
-                  tooltip: 'More',
-                  icon: const Icon(Icons.more_vert),
-                  onSelected: (action) => _act(action, w),
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: _RowAction.edit, child: Text('Edit')),
-                    PopupMenuItem(
-                      value: _RowAction.duplicate,
-                      child: Text('Duplicate'),
-                    ),
-                    PopupMenuItem(
-                      value: _RowAction.delete,
-                      child: Text('Delete'),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ),
-      },
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: FloatingActionButton.extended(
         tooltip: 'New Workout',
         onPressed: _create,
-        child: const Icon(Icons.add),
+        icon: const Icon(Icons.add),
+        label: const Text('New Workout'),
       ),
     );
   }
+
+  Widget _card(Workout w) => WorkoutCard(
+    workout: w,
+    onStart: () => _start(w),
+    menu: PopupMenuButton<_RowAction>(
+      tooltip: 'More',
+      icon: const Icon(Icons.more_vert),
+      onSelected: (action) => _act(action, w),
+      itemBuilder: (_) => const [
+        PopupMenuItem(value: _RowAction.edit, child: Text('Edit')),
+        PopupMenuItem(value: _RowAction.duplicate, child: Text('Duplicate')),
+        PopupMenuItem(value: _RowAction.delete, child: Text('Delete')),
+      ],
+    ),
+  );
 }
 
 /// The actions in a Workout's ⋮ menu.

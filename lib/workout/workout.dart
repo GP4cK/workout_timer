@@ -36,6 +36,10 @@ sealed class WorkoutParams {
   const WorkoutParams();
 
   String get automaticName;
+
+  /// How long the Workout lasts once started, or null when the athlete sets
+  /// the pace.
+  Duration? get totalTime;
 }
 
 /// Work and rest alternating for [rounds] Rounds, with no rest after the
@@ -52,6 +56,7 @@ class TabataParams extends WorkoutParams {
   final int rounds;
 
   /// Total time from the first work to the end: no final rest.
+  @override
   Duration get totalTime => work * rounds + rest * (rounds - 1);
 
   @override
@@ -82,6 +87,10 @@ class RoundsParams extends WorkoutParams {
   /// How many Rounds end the Workout, or null when open-ended.
   final int? targetRounds;
 
+  /// The work is untimed.
+  @override
+  Duration? get totalTime => null;
+
   @override
   String get automaticName => switch (targetRounds) {
     null => 'Rounds · ${rest.inSeconds}s rest',
@@ -106,6 +115,9 @@ class AmrapParams extends WorkoutParams {
   final Duration duration;
 
   @override
+  Duration get totalTime => duration;
+
+  @override
   String get automaticName => duration.inSeconds % 60 == 0
       ? 'AMRAP ${duration.inMinutes} min'
       : 'AMRAP ${formatMinutesSeconds(duration.inSeconds)}';
@@ -126,6 +138,9 @@ class EmomParams extends WorkoutParams {
   static const round = Duration(minutes: 1);
 
   final int minutes;
+
+  @override
+  Duration get totalTime => round * minutes;
 
   @override
   String get automaticName => 'EMOM $minutes min';

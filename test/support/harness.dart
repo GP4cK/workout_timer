@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:workout_timer/app.dart';
 import 'package:workout_timer/cues/cue_player.dart';
 import 'package:workout_timer/form/wheel_field.dart';
+import 'package:workout_timer/home/workout_card.dart';
 import 'package:workout_timer/run/run_keep_alive.dart';
 import 'package:workout_timer/workout/in_memory_workout_store.dart';
 import 'package:workout_timer/workout/workout_store.dart';
@@ -230,7 +231,7 @@ Future<void> startWorkout(WidgetTester tester, String name) async {
 Future<void> openWorkoutMenu(WidgetTester tester, String name) async {
   await tester.tap(
     find.descendant(
-      of: find.widgetWithText(ListTile, name),
+      of: find.widgetWithText(WorkoutCard, name),
       matching: find.byTooltip('More'),
     ),
   );

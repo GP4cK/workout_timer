@@ -82,7 +82,7 @@ void main() {
     await elapse(tester, 0.85);
     await tester.tap(find.widgetWithText(FilledButton, 'Stop'));
     await tester.pumpAndSettle();
-    expect(find.text('Workouts'), findsOneWidget);
+    expect(find.byTooltip('New Workout'), findsOneWidget);
 
     await elapse(tester, 60);
     expect(app.cuePlayer.cues, [go, tick]);

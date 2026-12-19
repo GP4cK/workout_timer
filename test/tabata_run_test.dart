@@ -150,7 +150,7 @@ void main() {
 
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
-    expect(find.text('Workouts'), findsOneWidget);
+    expect(find.byTooltip('New Workout'), findsOneWidget);
     expect(find.text('Tabata 20/10 × 2'), findsOneWidget);
   });
 
@@ -193,13 +193,13 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Stop'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Workouts'), findsOneWidget);
+    expect(find.byTooltip('New Workout'), findsOneWidget);
     expect(find.text('Tabata 20/10 × 8'), findsOneWidget);
     expect(find.text('Total time'), findsNothing);
 
     // Nothing pops up later either.
     await elapse(tester, 300);
     expect(find.text('Total time'), findsNothing);
-    expect(find.text('Workouts'), findsOneWidget);
+    expect(find.byTooltip('New Workout'), findsOneWidget);
   });
 }

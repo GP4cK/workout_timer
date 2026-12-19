@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/amrap.dart';
+import 'support/emom.dart';
 import 'support/harness.dart';
+import 'support/rounds.dart';
 
 void main() {
   testWidgets('Home shows an empty-state hint pointing at + when there are no '
@@ -47,5 +50,54 @@ void main() {
 
     expect(find.byType(BottomSheet), findsNothing);
     expect(find.textContaining('No Workouts yet'), findsOneWidget);
+  });
+  testWidgets('each Workout card leads with its Workout Type and total time, '
+      'and spells out its parameters', (tester) async {
+    await launchApp(tester);
+    await createTabata(tester);
+    await createEmom(tester, minutes: 12);
+    await createAmrap(tester, minutes: 20);
+
+    expect(find.text('TABATA'), findsOneWidget);
+    expect(find.text('3:50'), findsOneWidget);
+    expect(find.text('20s work · 10s rest · 8 Rounds'), findsOneWidget);
+
+    expect(find.text('EMOM'), findsOneWidget);
+    expect(find.text('12:00'), findsOneWidget);
+    expect(find.text('12 × 1 min'), findsOneWidget);
+
+    expect(find.text('AMRAP'), findsOneWidget);
+    expect(find.text('20:00'), findsOneWidget);
+    expect(find.text('As many Rounds as possible'), findsOneWidget);
+  });
+
+  testWidgets('a Rounds card shows its target and rest, and no total time '
+      'since the athlete sets the pace', (tester) async {
+    await launchApp(tester);
+    await createRounds(tester, restSeconds: 90, targetRounds: 5);
+    await createRounds(tester, restSeconds: 60);
+
+    expect(find.text('ROUNDS'), findsNWidgets(2));
+    expect(find.text('5 Rounds · 90s rest'), findsOneWidget);
+    expect(find.text('Open-ended · 60s rest'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^\d+:\d\d$')), findsNothing);
+  });
+
+  testWidgets('a Workout card shows the start of its Notes', (tester) async {
+    await launchApp(tester);
+    await createTabata(tester, name: 'Burpees', notes: 'Burpees / squats');
+
+    expect(find.text('Burpees / squats'), findsOneWidget);
+  });
+
+  testWidgets('the Start button on a card starts that Workout', (tester) async {
+    await launchApp(tester);
+    await createTabata(tester, name: 'Arm + core carver');
+
+    await tester.tap(find.byTooltip('Start'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('GET READY'), findsOneWidget);
   });
 }
