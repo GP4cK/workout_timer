@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../workout/workout.dart';
+import 'rounds_form.dart';
 import 'tabata_form.dart';
 
 /// First step of creating a Workout: choose its Workout Type.
@@ -27,7 +28,11 @@ class WorkoutTypePicker extends StatelessWidget {
             subtitle: const Text('Work and rest alternating'),
             onTap: () => _open(context, const TabataForm()),
           ),
-          const ListTile(title: Text('Rounds'), enabled: false),
+          ListTile(
+            title: const Text('Rounds'),
+            subtitle: const Text('Untimed work, then a timed rest'),
+            onTap: () => _open(context, const RoundsForm()),
+          ),
           const ListTile(title: Text('AMRAP'), enabled: false),
         ],
       ),

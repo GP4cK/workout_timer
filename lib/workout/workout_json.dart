@@ -21,6 +21,11 @@ import 'workout_store.dart';
 ///   ]
 /// }
 /// ```
+///
+/// `params` by `type`:
+/// - `tabata`: `{"workSeconds": 20, "restSeconds": 10, "rounds": 8}`
+/// - `rounds`: `{"restSeconds": 35, "targetRounds": 10}`; `targetRounds` is
+///   null when open-ended.
 const workoutsDocumentVersion = 1;
 
 Map<String, Object?> workoutsToDocument(
@@ -65,6 +70,10 @@ Map<String, Object?> workoutToJson(Workout workout) => {
         'rounds': rounds,
       },
     },
+    RoundsParams(:final rest, :final targetRounds) => {
+      'type': 'rounds',
+      'params': {'restSeconds': rest.inSeconds, 'targetRounds': targetRounds},
+    },
   },
 };
 
@@ -85,6 +94,10 @@ WorkoutParams _paramsFromJson(String type, Map<String, Object?> p) =>
         work: Duration(seconds: p['workSeconds']! as int),
         rest: Duration(seconds: p['restSeconds']! as int),
         rounds: p['rounds']! as int,
+      ),
+      'rounds' => RoundsParams(
+        rest: Duration(seconds: p['restSeconds']! as int),
+        targetRounds: p['targetRounds'] as int?,
       ),
       _ => throw FormatException('Unknown Workout Type: $type'),
     };

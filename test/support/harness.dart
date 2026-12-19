@@ -102,6 +102,46 @@ Future<void> openTabataForm(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// Creates a Rounds Workout through the UI: + → Rounds → fill the form →
+/// Save. Fields left null keep the form's defaults (no target).
+Future<void> createRounds(
+  WidgetTester tester, {
+  int? restSeconds,
+  int? targetRounds,
+  String? name,
+  String? notes,
+}) async {
+  await openRoundsForm(tester);
+  if (name != null) await enterField(tester, 'Name', name);
+  if (notes != null) await enterField(tester, 'Notes', notes);
+  if (restSeconds != null) await enterField(tester, 'Rest (s)', '$restSeconds');
+  if (targetRounds != null) {
+    await enterField(tester, 'Target Rounds (optional)', '$targetRounds');
+  }
+  await tapSave(tester);
+}
+
+Future<void> openRoundsForm(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('New Workout'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Rounds'));
+  await tester.pumpAndSettle();
+}
+
+/// Scrolls the Workout form to its Save button and taps it.
+Future<void> tapSave(WidgetTester tester) async {
+  await tester.scrollUntilVisible(
+    find.text('Save'),
+    200,
+    scrollable: find
+        .descendant(of: find.byType(Form), matching: find.byType(Scrollable))
+        .first,
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Save'));
+  await tester.pumpAndSettle();
+}
+
 /// Opens the app settings from Home.
 Future<void> openSettings(WidgetTester tester) async {
   await tester.tap(find.byTooltip('Settings'));

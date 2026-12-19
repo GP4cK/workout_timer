@@ -36,6 +36,17 @@ void main() {
           rounds: 10,
         ),
       ),
+      'Rounds with a target': const Workout(
+        id: 'rounds-1',
+        name: 'Rounds × 10 · 35s rest',
+        notes: 'Halos · pullovers',
+        params: RoundsParams(rest: Duration(seconds: 35), targetRounds: 10),
+      ),
+      'Rounds without a target': const Workout(
+        id: 'rounds-2',
+        name: 'Rounds · 45s rest',
+        params: RoundsParams(rest: Duration(seconds: 45)),
+      ),
     };
 
     workoutsByType.forEach((type, workout) {

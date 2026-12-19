@@ -68,6 +68,7 @@ class WorkoutRun {
 
   int? get _totalRounds => switch (workout.params) {
     TabataParams(:final rounds) => rounds,
+    RoundsParams(:final targetRounds) => targetRounds,
   };
 
   RunState stateAt(DateTime now) {
@@ -172,4 +173,5 @@ List<_Interval> _timelineOf(WorkoutParams params) => switch (params) {
       if (r < rounds) _Interval(RunPhase.rest, r, rest),
     ],
   ],
+  RoundsParams() => throw UnimplementedError(),
 };

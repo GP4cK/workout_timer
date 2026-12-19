@@ -72,6 +72,35 @@ class TabataParams extends WorkoutParams {
   int get hashCode => Object.hash(work, rest, rounds);
 }
 
+/// Untimed work, ended by the athlete, each followed by a fixed [rest]; open
+/// ended, or done after [targetRounds] with no rest after the last Round.
+class RoundsParams extends WorkoutParams {
+  const RoundsParams({
+    this.rest = const Duration(seconds: 30),
+    this.targetRounds,
+  }) : assert(targetRounds == null || targetRounds >= 1);
+
+  final Duration rest;
+
+  /// How many Rounds end the Workout, or null when open-ended.
+  final int? targetRounds;
+
+  @override
+  String get automaticName => switch (targetRounds) {
+    null => 'Rounds · ${rest.inSeconds}s rest',
+    final n => 'Rounds × $n · ${rest.inSeconds}s rest',
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is RoundsParams &&
+      other.rest == rest &&
+      other.targetRounds == targetRounds;
+
+  @override
+  int get hashCode => Object.hash(rest, targetRounds);
+}
+
 /// A new, unique Workout id.
 String newWorkoutId(DateTime now) =>
     '${now.microsecondsSinceEpoch}-${_idCounter++}';
