@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/harness.dart';
@@ -160,15 +159,34 @@ void main() {
     await elapse(tester, 1);
     expect(find.text('3'), findsOneWidget);
   });
-}
 
-/// Taps the run screen away from its centre, as a knuckle might.
-Future<void> tapAnywhere(WidgetTester tester) async {
-  await tester.tapAt(
-    tester.getTopRight(find.byKey(const Key('tap-target'))) +
-        const Offset(-30, 200),
-  );
-  await tester.pump();
+  testWidgets('on a small phone with long Notes, the last Round time and the '
+      'hint still fit below the clock, and tapping the Notes counts a Round', (
+    tester,
+  ) async {
+    final notes = [
+      for (var i = 1; i <= 20; i++) 'Station $i: 10 swings, 5 presses',
+    ].join('\n');
+    await launchApp(tester, screen: smallPhoneScreen);
+    await createAmrap(tester, minutes: 10, notes: notes);
+    await startWorkout(tester, 'AMRAP 10 min');
+    await elapse(tester, 35);
+
+    // Any overflow fails the test with a layout error.
+    await tester.tap(onRunScreen(find.textContaining('Station 1:')));
+    await tester.pump();
+    expectRoundsDone(1);
+
+    final clock = tester.getRect(onRunScreen(find.text('9:30')));
+    final last = tester.getRect(find.text('Last Round 0:30'));
+    final hint = tester.getRect(find.text('TAP ANYWHERE TO COUNT A ROUND'));
+    final notesRect = tester.getRect(
+      onRunScreen(find.textContaining('Station 1:')),
+    );
+    expect(last.top, greaterThanOrEqualTo(clock.bottom));
+    expect(hint.top, greaterThanOrEqualTo(last.bottom));
+    expect(notesRect.top, greaterThanOrEqualTo(hint.bottom));
+  });
 }
 
 void expectRoundsDone(int count) {

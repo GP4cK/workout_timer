@@ -164,6 +164,15 @@ Future<void> elapse(WidgetTester tester, num seconds) =>
 Finder onRunScreen(Finder finder) =>
     find.descendant(of: find.byKey(const Key('run-screen')), matching: finder);
 
+/// Taps the run screen above the action band, off-centre, as a knuckle might.
+Future<void> tapAnywhere(WidgetTester tester) async {
+  await tester.tapAt(
+    tester.getTopRight(find.byKey(const Key('tap-target'))) +
+        const Offset(-30, 200),
+  );
+  await tester.pump();
+}
+
 /// The full-screen phase colour currently shown on the run screen.
 Color runScreenColour(WidgetTester tester) => tester
     .widget<Scaffold>(find.byKey(const Key('run-screen')))
