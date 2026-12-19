@@ -145,6 +145,80 @@ void main() {
     expect(find.text('Changed'), findsNothing);
   });
 
+  testWidgets('Duplicate opens the form pre-filled from the original and '
+      'saving adds a second Workout', (tester) async {
+    await launchApp(tester);
+    await createTabata(
+      tester,
+      workSeconds: 30,
+      restSeconds: 30,
+      rounds: 10,
+      notes: 'Swings',
+    );
+
+    await chooseFromWorkoutMenu(tester, 'Tabata 30/30 × 10', 'Duplicate');
+    expect(find.text('Duplicate Tabata'), findsOneWidget);
+    expect(fieldText(tester, 'Name'), 'Tabata 30/30 × 10');
+    expect(fieldText(tester, 'Notes'), 'Swings');
+    expect(fieldText(tester, 'Work (s)'), '30');
+    expect(fieldText(tester, 'Rest (s)'), '30');
+    expect(fieldText(tester, 'Rounds'), '10');
+
+    await saveForm(tester);
+
+    expect(find.text('Tabata 30/30 × 10'), findsNWidgets(2));
+  });
+
+  testWidgets('a duplicate is a separate Workout: editing it leaves the '
+      'original untouched', (tester) async {
+    await launchApp(tester);
+    await createTabata(
+      tester,
+      workSeconds: 30,
+      restSeconds: 30,
+      rounds: 10,
+      notes: 'Swings',
+    );
+
+    // "Hell mode 40/20" as a progression of 30/30.
+    await chooseFromWorkoutMenu(tester, 'Tabata 30/30 × 10', 'Duplicate');
+    await enterField(tester, 'Work (s)', '40');
+    await enterField(tester, 'Rest (s)', '20');
+    await saveForm(tester);
+
+    expect(find.text('Tabata 30/30 × 10'), findsOneWidget);
+    expect(find.text('Tabata 40/20 × 10'), findsOneWidget);
+
+    await chooseFromWorkoutMenu(tester, 'Tabata 40/20 × 10', 'Edit');
+    await enterField(tester, 'Name', 'Hell mode');
+    await enterField(tester, 'Notes', 'Swings, heavier');
+    await saveForm(tester);
+
+    expect(find.text('Hell mode'), findsOneWidget);
+    expect(find.text('Tabata 30/30 × 10'), findsOneWidget);
+    expect(find.text('Swings'), findsOneWidget);
+    expect(find.text('Swings, heavier'), findsOneWidget);
+
+    await chooseFromWorkoutMenu(tester, 'Tabata 30/30 × 10', 'Edit');
+    expect(fieldText(tester, 'Work (s)'), '30');
+    expect(fieldText(tester, 'Rest (s)'), '30');
+  });
+
+  testWidgets('deleting a duplicate keeps the original', (tester) async {
+    await launchApp(tester);
+    await createTabata(tester, name: 'Original');
+    await chooseFromWorkoutMenu(tester, 'Original', 'Duplicate');
+    await enterField(tester, 'Name', 'Copy');
+    await saveForm(tester);
+
+    await chooseFromWorkoutMenu(tester, 'Copy', 'Delete');
+    await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Copy'), findsNothing);
+    expect(find.text('Original'), findsOneWidget);
+  });
+
   testWidgets('tapping the row body still starts the Workout', (tester) async {
     await launchApp(tester);
     await createTabata(tester, name: 'Arm + core carver');
