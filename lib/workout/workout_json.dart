@@ -1,11 +1,14 @@
 import 'workout.dart';
+import 'workout_store.dart';
 
-/// The JSON document holding saved Workouts. It is versioned and keyed so it
-/// can grow (e.g. app settings) and be reused by import/export.
+/// The JSON document holding saved Workouts and the app-wide settings. It is
+/// versioned and keyed so it can grow and be reused by import/export.
+/// `settings` is optional; a missing setting takes its default.
 ///
 /// ```json
 /// {
 ///   "version": 1,
+///   "settings": {"getReadySeconds": 5},
 ///   "workouts": [
 ///     {
 ///       "id": "…",
@@ -28,8 +31,12 @@ import 'workout.dart';
 /// ```
 const workoutsDocumentVersion = 1;
 
-Map<String, Object?> workoutsToDocument(List<Workout> workouts) => {
+Map<String, Object?> workoutsToDocument(
+  List<Workout> workouts, {
+  Duration getReady = defaultGetReady,
+}) => {
   'version': workoutsDocumentVersion,
+  'settings': {'getReadySeconds': getReady.inSeconds},
   'workouts': [for (final w in workouts) workoutToJson(w)],
 };
 
@@ -42,6 +49,14 @@ List<Workout> workoutsFromDocument(Map<String, Object?> document) {
   return [
     for (final w in workouts) workoutFromJson(w! as Map<String, Object?>),
   ];
+}
+
+/// The Get Ready setting in a document already checked by
+/// [workoutsFromDocument].
+Duration getReadyFromDocument(Map<String, Object?> document) {
+  final settings = document['settings'] as Map<String, Object?>?;
+  final seconds = settings?['getReadySeconds'] as int?;
+  return seconds == null ? defaultGetReady : Duration(seconds: seconds);
 }
 
 Map<String, Object?> workoutToJson(Workout workout) => {
@@ -57,6 +72,10 @@ Map<String, Object?> workoutToJson(Workout workout) => {
         'restSeconds': rest.inSeconds,
         'rounds': rounds,
       },
+    },
+    EmomParams(:final minutes) => {
+      'type': 'emom',
+      'params': {'minutes': minutes},
     },
     AmrapParams(:final duration) => {
       'type': 'amrap',
@@ -83,6 +102,7 @@ WorkoutParams _paramsFromJson(String type, Map<String, Object?> p) =>
         rest: Duration(seconds: p['restSeconds']! as int),
         rounds: p['rounds']! as int,
       ),
+      'emom' => EmomParams(minutes: p['minutes']! as int),
       'amrap' => AmrapParams(
         duration: Duration(seconds: p['durationSeconds']! as int),
       ),

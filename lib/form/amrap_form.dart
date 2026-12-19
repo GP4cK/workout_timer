@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../app.dart';
 import '../workout/workout.dart';
+import 'form_intent.dart';
 import 'name_and_notes.dart';
 import 'number_field.dart';
 
-/// Creates an AMRAP. Pops with the saved Workout.
+/// Creates, edits or duplicates an AMRAP, depending on [intent]. Pops with
+/// the saved Workout.
 class AmrapForm extends StatefulWidget {
-  const AmrapForm({super.key});
+  const AmrapForm({super.key, this.intent = const CreateWorkout()});
+
+  final WorkoutFormIntent intent;
 
   @override
   State<AmrapForm> createState() => _AmrapFormState();
@@ -18,9 +22,9 @@ class _AmrapFormState extends State<AmrapForm> {
 
   final _formKey = GlobalKey<FormState>();
   late final _minutes = TextEditingController(
-    text: '${_defaults.duration.inMinutes}',
+    text: '${widget.intent.initialParams(_defaults).duration.inMinutes}',
   );
-  late final _details = NameAndNotesController(name: _defaults.automaticName);
+  late final _details = widget.intent.initialNameAndNotes(_defaults);
 
   @override
   void dispose() {
@@ -38,13 +42,10 @@ class _AmrapFormState extends State<AmrapForm> {
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     final services = AppServices.of(context);
-    final params = _params!;
-    final workout = Workout(
-      id: newWorkoutId(services.clock.now()),
-      name: _details.nameToSave(params.automaticName),
-      hasAutomaticName: _details.hasAutomaticName,
-      notes: _details.notesToSave,
-      params: params,
+    final workout = widget.intent.toSave(
+      params: _params!,
+      details: _details,
+      now: services.clock.now(),
     );
     await services.store.save(workout);
     if (mounted) Navigator.of(context).pop(workout);
@@ -55,7 +56,7 @@ class _AmrapFormState extends State<AmrapForm> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('AMRAP')),
+      appBar: AppBar(title: Text(widget.intent.title('AMRAP'))),
       body: Form(
         key: _formKey,
         child: ListView(

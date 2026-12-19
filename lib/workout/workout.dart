@@ -94,6 +94,26 @@ class AmrapParams extends WorkoutParams {
   int get hashCode => duration.hashCode;
 }
 
+/// [minutes] back-to-back 60-second Rounds.
+class EmomParams extends WorkoutParams {
+  const EmomParams({this.minutes = 10}) : assert(minutes >= 1);
+
+  /// Every EMOM Round lasts exactly one minute.
+  static const round = Duration(minutes: 1);
+
+  final int minutes;
+
+  @override
+  String get automaticName => 'EMOM $minutes min';
+
+  @override
+  bool operator ==(Object other) =>
+      other is EmomParams && other.minutes == minutes;
+
+  @override
+  int get hashCode => minutes.hashCode;
+}
+
 /// A new, unique Workout id.
 String newWorkoutId(DateTime now) =>
     '${now.microsecondsSinceEpoch}-${_idCounter++}';

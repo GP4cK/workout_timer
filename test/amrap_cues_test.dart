@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/amrap.dart';
 import 'support/harness.dart';
 
 const tick = RecordedCue.countdownTick;

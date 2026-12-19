@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/amrap.dart';
 import 'support/harness.dart';
 
 void main() {
@@ -62,4 +63,29 @@ void main() {
       expect(find.textContaining('No Workouts yet'), findsOneWidget);
     });
   }
+
+  testWidgets('Edit and Duplicate work for an AMRAP', (tester) async {
+    await launchApp(tester);
+    await createAmrap(tester, minutes: 20);
+
+    await chooseFromWorkoutMenu(tester, 'AMRAP 20 min', 'Edit');
+    expect(find.text('Edit AMRAP'), findsOneWidget);
+    expect(fieldText(tester, 'Duration (min)'), '20');
+    await enterField(tester, 'Duration (min)', '30');
+    await enterField(tester, 'Notes', 'Swings / presses');
+    await saveForm(tester);
+
+    expect(find.text('AMRAP 30 min'), findsOneWidget);
+    expect(find.text('AMRAP 20 min'), findsNothing);
+
+    await chooseFromWorkoutMenu(tester, 'AMRAP 30 min', 'Duplicate');
+    expect(find.text('Duplicate AMRAP'), findsOneWidget);
+    expect(fieldText(tester, 'Duration (min)'), '30');
+    expect(fieldText(tester, 'Notes'), 'Swings / presses');
+    await enterField(tester, 'Duration (min)', '12');
+    await saveForm(tester);
+
+    expect(find.text('AMRAP 30 min'), findsOneWidget);
+    expect(find.text('AMRAP 12 min'), findsOneWidget);
+  });
 }
