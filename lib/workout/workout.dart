@@ -20,6 +20,18 @@ class Workout {
   final bool hasAutomaticName;
   final String notes;
   final WorkoutParams params;
+
+  @override
+  bool operator ==(Object other) =>
+      other is Workout &&
+      other.id == id &&
+      other.name == name &&
+      other.hasAutomaticName == hasAutomaticName &&
+      other.notes == notes &&
+      other.params == params;
+
+  @override
+  int get hashCode => Object.hash(id, name, hasAutomaticName, notes, params);
 }
 
 /// The type-specific parameters of a Workout; one variant per Workout Type.
@@ -48,6 +60,16 @@ class TabataParams extends WorkoutParams {
   @override
   String get automaticName =>
       'Tabata ${work.inSeconds}/${rest.inSeconds} × $rounds';
+
+  @override
+  bool operator ==(Object other) =>
+      other is TabataParams &&
+      other.work == work &&
+      other.rest == rest &&
+      other.rounds == rounds;
+
+  @override
+  int get hashCode => Object.hash(work, rest, rounds);
 }
 
 /// A new, unique Workout id.
