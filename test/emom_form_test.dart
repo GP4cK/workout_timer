@@ -23,6 +23,27 @@ void main() {
     expect(find.text('EMOM 1 min'), findsOneWidget);
   });
 
+  testWidgets('the EMOM name follows the minutes until the athlete renames '
+      'it, and its Notes show on the run screen', (tester) async {
+    await launchApp(tester);
+    await openEmomForm(tester);
+
+    await enterField(tester, 'Minutes', '30');
+    expect(fieldText(tester, 'Name'), 'EMOM 30 min');
+
+    await enterField(tester, 'Name', 'Rep ladder');
+    await enterField(tester, 'Minutes', '20');
+    expect(fieldText(tester, 'Name'), 'Rep ladder');
+
+    await enterField(tester, 'Notes', '15 swings');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rep ladder'), findsOneWidget);
+
+    await startWorkout(tester, 'Rep ladder');
+    expect(onRunScreen(find.text('15 swings')), findsOneWidget);
+  });
+
   for (final value in ['0', '']) {
     testWidgets('an EMOM with "$value" minutes cannot be saved', (
       tester,
