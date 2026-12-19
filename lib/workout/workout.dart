@@ -10,11 +10,6 @@ class Workout {
     this.notes = '',
   });
 
-  /// A new Workout named automatically from its parameters.
-  Workout.create({required this.id, required this.params, this.notes = ''})
-    : name = params.automaticName,
-      hasAutomaticName = true;
-
   final String id;
   final String name;
 

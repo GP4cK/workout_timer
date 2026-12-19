@@ -71,12 +71,9 @@ void main() {
   });
 
   test('edits and deletes survive a relaunch, in creation order', () async {
-    final first = Workout.create(id: 'a', params: const TabataParams());
-    final second = Workout.create(
-      id: 'b',
-      params: const TabataParams(rounds: 10),
-    );
-    final third = Workout.create(id: 'c', params: const TabataParams());
+    final first = tabata('a');
+    final second = tabata('b', rounds: 10);
+    final third = tabata('c');
     final store = relaunch();
     await store.save(first);
     await store.save(second);
@@ -95,7 +92,7 @@ void main() {
 
   test('starts with no Workouts when the saved list is empty', () async {
     final store = relaunch();
-    await store.save(Workout.create(id: 'a', params: const TabataParams()));
+    await store.save(tabata('a'));
     await store.delete('a');
 
     expect(await relaunch().list(), isEmpty);
@@ -106,7 +103,7 @@ void main() {
   });
 
   test('Get Ready survives a relaunch, alongside the Workouts', () async {
-    final workout = Workout.create(id: 'a', params: const TabataParams());
+    final workout = tabata('a');
     final store = relaunch();
     await store.save(workout);
     await store.setGetReady(const Duration(seconds: 3));
@@ -162,3 +159,10 @@ void main() {
     ]);
   });
 }
+
+/// A Tabata 20/10 saved under [id], with its automatic name.
+Workout tabata(String id, {int rounds = 8}) => Workout(
+  id: id,
+  name: 'Tabata 20/10 × $rounds',
+  params: TabataParams(rounds: rounds),
+);
