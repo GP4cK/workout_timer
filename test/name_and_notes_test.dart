@@ -32,4 +32,42 @@ void main() {
     expect(find.text('Arm + core carver'), findsOneWidget);
     expect(find.text('Tabata 20/10 × 10'), findsNothing);
   });
+
+  testWidgets('clearing the name goes back to the automatic name', (
+    tester,
+  ) async {
+    await launchApp(tester);
+    await openTabataForm(tester);
+
+    await enterField(tester, 'Name', 'Arm + core carver');
+    await enterField(tester, 'Name', '');
+    await enterField(tester, 'Rounds', '10');
+    expect(fieldText(tester, 'Name'), 'Tabata 20/10 × 10');
+  });
+
+  testWidgets('a Workout saved with an empty name gets the automatic name', (
+    tester,
+  ) async {
+    await launchApp(tester);
+    await openTabataForm(tester);
+
+    await enterField(tester, 'Name', '  ');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tabata 20/10 × 8'), findsOneWidget);
+  });
+
+  testWidgets('Home previews the Notes so similar Workouts can be told apart', (
+    tester,
+  ) async {
+    await launchApp(tester);
+
+    await createTabata(tester, notes: 'Swings / presses\nSquats / push ups');
+    await createTabata(tester, notes: 'Halos / pullovers');
+
+    expect(find.text('Tabata 20/10 × 8'), findsNWidgets(2));
+    expect(find.textContaining('Swings / presses'), findsOneWidget);
+    expect(find.textContaining('Halos / pullovers'), findsOneWidget);
+  });
 }

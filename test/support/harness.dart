@@ -64,11 +64,16 @@ Future<void> createTabata(
   int? workSeconds,
   int? restSeconds,
   int? rounds,
+  String? name,
+  String? notes,
 }) async {
   await openTabataForm(tester);
+  if (name != null) await enterField(tester, 'Name', name);
+  if (notes != null) await enterField(tester, 'Notes', notes);
   if (workSeconds != null) await enterField(tester, 'Work (s)', '$workSeconds');
   if (restSeconds != null) await enterField(tester, 'Rest (s)', '$restSeconds');
   if (rounds != null) await enterField(tester, 'Rounds', '$rounds');
+  await tester.ensureVisible(find.text('Save'));
   await tester.tap(find.text('Save'));
   await tester.pumpAndSettle();
 }
