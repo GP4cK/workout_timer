@@ -1,8 +1,5 @@
 import '../workout/workout.dart';
 
-/// Get Ready duration until it becomes an app-wide setting.
-const defaultGetReady = Duration(seconds: 5);
-
 enum RunPhase { getReady, work, rest, done }
 
 /// A sound the run asks for at one instant.
@@ -61,7 +58,7 @@ class WorkoutRun {
   WorkoutRun({
     required this.workout,
     required this.startedAt,
-    this.getReady = defaultGetReady,
+    required this.getReady,
   }) : _timeline = _timelineOf(workout.params);
 
   final Workout workout;

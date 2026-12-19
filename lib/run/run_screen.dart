@@ -12,9 +12,10 @@ import 'workout_run.dart';
 
 /// Runs a Workout full-screen.
 class RunScreen extends StatefulWidget {
-  const RunScreen({super.key, required this.workout});
+  const RunScreen({super.key, required this.workout, required this.getReady});
 
   final Workout workout;
+  final Duration getReady;
 
   @override
   State<RunScreen> createState() => _RunScreenState();
@@ -39,6 +40,7 @@ class _RunScreenState extends State<RunScreen> {
     _run = WorkoutRun(
       workout: widget.workout,
       startedAt: _services.clock.now(),
+      getReady: widget.getReady,
     );
     _cuesPlayedUpTo = _run.startedAt;
     unawaited(_services.keepAlive.start(workoutName: widget.workout.name));
@@ -164,28 +166,26 @@ class _RunView extends StatelessWidget {
                       ),
                       Expanded(
                         flex: 2,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          child: BigClock(
-                            state.clockCountsUp
-                                ? formatElapsed(state.clock)
-                                : formatRemaining(state.clock),
-                            color: fg,
-                          ),
+                        child: Column(
+                          children: [
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                ),
+                                child: BigClock(
+                                  state.clockCountsUp
+                                      ? formatElapsed(state.clock)
+                                      : formatRemaining(state.clock),
+                                  color: fg,
+                                ),
+                              ),
+                            ),
+                            if (workout.notes.isNotEmpty)
+                              _Notes(workout.notes, color: fg),
+                          ],
                         ),
                       ),
-                      if (workout.notes.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-                          child: Text(
-                            workout.notes,
-                            textAlign: TextAlign.center,
-                            style: text(
-                              13,
-                              FontWeight.w400,
-                            ).copyWith(color: fg.withValues(alpha: 0.75)),
-                          ),
-                        ),
                     ],
                   ),
                   Positioned(
@@ -216,6 +216,35 @@ class _RunView extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The Workout's Notes in small text below the clock. Long Notes are cut
+/// short so the clock keeps its share of the screen.
+class _Notes extends StatelessWidget {
+  const _Notes(this.notes, {required this.color});
+
+  final String notes;
+  final Color color;
+
+  static const _maxLines = 4;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+      child: Text(
+        notes,
+        textAlign: TextAlign.center,
+        maxLines: _maxLines,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          color: color.withValues(alpha: 0.75),
+          fontSize: 13,
+          fontWeight: FontWeight.w400,
+        ),
       ),
     );
   }
