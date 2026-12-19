@@ -108,7 +108,10 @@ class WorkoutRun {
         run.phases.where((p) => p.completedRound).length + roundTimes.length;
 
     if (current.phase == RunPhase.done) {
-      final total = current.start - getReady;
+      // Finishing during Get Ready leaves no time after it.
+      final total = current.start < getReady
+          ? Duration.zero
+          : current.start - getReady;
       return RunState(
         phase: RunPhase.done,
         round: current.round,
@@ -371,6 +374,7 @@ class _Rounds extends _Pattern {
 
   @override
   Set<RunAction> actions(_Replay run) => switch (run.current.phase) {
+    RunPhase.getReady => const {RunAction.finish},
     RunPhase.work => const {RunAction.tap, RunAction.finish},
     RunPhase.rest => const {
       RunAction.undo,

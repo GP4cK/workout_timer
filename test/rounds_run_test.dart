@@ -159,6 +159,29 @@ void main() {
     expect(find.text('1'), findsOneWidget);
   });
 
+  testWidgets('Finish during Get Ready ends the run with no Rounds and the '
+      'end sound', (tester) async {
+    final app = await launchApp(tester);
+    await createRounds(tester, restSeconds: 30);
+    await startWorkout(tester, 'Rounds · 30s rest');
+    await elapse(tester, 1.5);
+    expect(find.text('GET READY'), findsOneWidget);
+
+    await tester.tap(find.text('FINISH'));
+    await tester.pump();
+
+    expect(find.text('Total time'), findsOneWidget);
+    expect(find.text('0:00'), findsOneWidget);
+    expect(find.text('Rounds completed'), findsOneWidget);
+    expect(find.text('0'), findsOneWidget);
+    expect(app.cuePlayer.cues, [RecordedCue.end]);
+
+    // Get Ready's countdown and the first work never come.
+    await elapse(tester, 60);
+    expect(app.cuePlayer.cues, [RecordedCue.end]);
+    expect(find.text('Total time'), findsOneWidget);
+  });
+
   testWidgets('tapping Stop or a band button is not a "Round done" tap', (
     tester,
   ) async {
