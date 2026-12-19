@@ -10,14 +10,7 @@ class InMemoryWorkoutStore implements WorkoutStore {
   Future<List<Workout>> list() async => List.unmodifiable(_workouts);
 
   @override
-  Future<void> save(Workout workout) async {
-    final i = _workouts.indexWhere((w) => w.id == workout.id);
-    if (i == -1) {
-      _workouts.add(workout);
-    } else {
-      _workouts[i] = workout;
-    }
-  }
+  Future<void> save(Workout workout) async => _workouts.replaceOrAdd(workout);
 
   @override
   Future<void> delete(String id) async =>

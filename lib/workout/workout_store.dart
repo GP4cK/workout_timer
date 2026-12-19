@@ -18,3 +18,17 @@ abstract interface class WorkoutStore {
 
   Future<void> setGetReady(Duration getReady);
 }
+
+/// How a [WorkoutStore] keeps its Workouts in a list.
+extension SavedWorkouts on List<Workout> {
+  /// Adds [workout] at the end, or replaces the one with the same id in
+  /// place, so the list stays in creation order.
+  void replaceOrAdd(Workout workout) {
+    final i = indexWhere((w) => w.id == workout.id);
+    if (i == -1) {
+      add(workout);
+    } else {
+      this[i] = workout;
+    }
+  }
+}

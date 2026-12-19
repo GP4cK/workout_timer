@@ -25,13 +25,7 @@ class JsonFileWorkoutStore implements WorkoutStore {
 
   @override
   Future<void> save(Workout workout) => _queue(() async {
-    final workouts = await _load();
-    final i = workouts.indexWhere((w) => w.id == workout.id);
-    if (i == -1) {
-      workouts.add(workout);
-    } else {
-      workouts[i] = workout;
-    }
+    (await _load()).replaceOrAdd(workout);
     await _write();
   });
 
