@@ -10,17 +10,3 @@ abstract interface class CuePlayer {
   /// The run reached done.
   void end();
 }
-
-/// Plays nothing. Stand-in until the real audio implementation exists.
-class SilentCuePlayer implements CuePlayer {
-  const SilentCuePlayer();
-
-  @override
-  void countdownTick() {}
-
-  @override
-  void phaseStart() {}
-
-  @override
-  void end() {}
-}

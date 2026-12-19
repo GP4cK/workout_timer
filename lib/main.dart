@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'app.dart';
-import 'cues/cue_player.dart';
+import 'cues/alarm_stream_cue_player.dart';
 import 'workout/in_memory_workout_store.dart';
 
 Future<void> main() async {
@@ -13,7 +13,7 @@ Future<void> main() async {
     WorkoutTimerApp(
       clock: const Clock(),
       store: InMemoryWorkoutStore(),
-      cuePlayer: const SilentCuePlayer(),
+      cuePlayer: await AlarmStreamCuePlayer.create(),
     ),
   );
 }
