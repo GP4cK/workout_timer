@@ -57,6 +57,24 @@ void main() {
     expectRound(3, of: 3);
   });
 
+  testWidgets('text is white on Get Ready (Tiger Flame) and rest (Azure '
+      'Blue), and black on work (Yellow)', (tester) async {
+    await launchApp(tester);
+    await createTabata(tester, workSeconds: 20, restSeconds: 10, rounds: 3);
+    await startWorkout(tester, 'Tabata 20/10 × 3');
+
+    expect(runScreenTextColour(tester, 'GET READY'), Colors.white);
+    expect(runScreenTextColour(tester, '0:05'), Colors.white);
+
+    await elapse(tester, 5);
+    expect(runScreenTextColour(tester, 'WORK'), Colors.black);
+    expect(runScreenTextColour(tester, '0:20'), Colors.black);
+
+    await elapse(tester, 20);
+    expect(runScreenTextColour(tester, 'REST'), Colors.white);
+    expect(runScreenTextColour(tester, '0:10'), Colors.white);
+  });
+
   testWidgets('skipping fake time forward by any amount lands on the right '
       'phase and clock', (tester) async {
     await launchApp(tester);

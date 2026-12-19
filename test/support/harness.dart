@@ -234,6 +234,10 @@ Color runScreenColour(WidgetTester tester) => tester
     .widget<Scaffold>(find.byKey(const Key('run-screen')))
     .backgroundColor!;
 
+/// The colour the run screen draws [text] in.
+Color? runScreenTextColour(WidgetTester tester, String text) =>
+    tester.widget<Text>(onRunScreen(find.text(text))).style?.color;
+
 const tigerFlame = Color(0xFFFF621F);
 const yellow = Color(0xFFFFF903);
 const azureBlue = Color(0xFF037CFE);
