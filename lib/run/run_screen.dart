@@ -235,21 +235,97 @@ class _RunView extends StatelessWidget {
               ),
             ),
           ),
-          ColoredBox(
-            color: band,
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: SizedBox(
-                  height: 64,
-                  width: double.infinity,
-                  child: Center(child: Text(workout.name, style: text(16))),
-                ),
-              ),
-            ),
+          _ActionBand(
+            workout: workout,
+            state: state,
+            colour: band,
+            textColour: fg,
+            onCommand: onCommand,
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The darker band along the bottom: large full-width buttons for the
+/// commands available now, or the Workout name when there are none.
+class _ActionBand extends StatelessWidget {
+  const _ActionBand({
+    required this.workout,
+    required this.state,
+    required this.colour,
+    required this.textColour,
+    required this.onCommand,
+  });
+
+  final Workout workout;
+  final RunState state;
+  final Color colour;
+  final Color textColour;
+  final ValueChanged<RunCommand> onCommand;
+
+  /// The band's buttons, in the order they are shown.
+  static const _buttons = [(RunCommand.skipRest, 'SKIP REST')];
+
+  @override
+  Widget build(BuildContext context) {
+    final buttons = [
+      for (final (command, label) in _buttons)
+        if (state.available.contains(command)) (command, label),
+    ];
+    return ColoredBox(
+      color: colour,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: SizedBox(
+            height: 64,
+            width: double.infinity,
+            child: buttons.isEmpty
+                ? Center(
+                    child: Text(
+                      workout.name,
+                      style: TextStyle(
+                        color: textColour,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  )
+                : Row(
+                    children: [
+                      for (final (command, label) in buttons)
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: FilledButton(
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size.fromHeight(64),
+                                backgroundColor: textColour.withValues(
+                                  alpha: 0.15,
+                                ),
+                                foregroundColor: textColour,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              onPressed: () => onCommand(command),
+                              child: Text(
+                                label,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+          ),
+        ),
       ),
     );
   }

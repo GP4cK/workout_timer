@@ -6,6 +6,9 @@ enum RunPhase { getReady, work, rest, done }
 enum RunCommand {
   /// Tapping anywhere on the screen: ends a Round's work.
   tap,
+
+  /// Ends the rest early and starts the next Round now.
+  skipRest,
 }
 
 /// A sound the run asks for at one instant.
@@ -307,6 +310,7 @@ class _Rounds extends _Pattern {
   @override
   Set<RunCommand> available(_Phase current) => switch (current.phase) {
     RunPhase.work => const {RunCommand.tap},
+    RunPhase.rest => const {RunCommand.skipRest},
     _ => const {},
   };
 
@@ -319,6 +323,9 @@ class _Rounds extends _Pattern {
           ..end = at
           ..completed = true;
         phases.add(_Phase(RunPhase.rest, current.round, at, params.rest));
+      case RunCommand.skipRest:
+        current.end = at;
+        phases.add(_Phase(RunPhase.work, current.round + 1, at));
     }
   }
 }

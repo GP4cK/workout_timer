@@ -60,4 +60,27 @@ void main() {
     expect(find.text('2'), findsOneWidget);
     expect(find.textContaining('of '), findsNothing);
   });
+
+  testWidgets('Skip rest starts the next Round now', (tester) async {
+    await launchApp(tester);
+    await createRounds(tester, restSeconds: 30, targetRounds: 3);
+    await startWorkout(tester, 'Rounds × 3 · 30s rest');
+    await elapse(tester, 5 + 20);
+    await tapAnywhere(tester);
+    await elapse(tester, 4);
+
+    expect(find.text('REST'), findsOneWidget);
+    await tester.tap(find.text('SKIP REST'));
+    await tester.pump();
+
+    expect(find.text('WORK'), findsOneWidget);
+    expect(find.text('0:00'), findsOneWidget);
+    expect(find.text('SKIP REST'), findsNothing);
+    expectRound(2, of: 3);
+
+    await elapse(tester, 30);
+    expect(find.text('WORK'), findsOneWidget);
+    expect(find.text('0:30'), findsOneWidget);
+    expectRound(2, of: 3);
+  });
 }
