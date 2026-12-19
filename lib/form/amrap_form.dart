@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../app.dart';
 import '../workout/workout.dart';
 import 'form_intent.dart';
-import 'name_and_notes.dart';
 import 'number_field.dart';
+import 'workout_form.dart';
 
 /// Creates, edits or duplicates an AMRAP, depending on [intent]. Pops with
 /// the saved Workout.
@@ -20,7 +19,6 @@ class AmrapForm extends StatefulWidget {
 class _AmrapFormState extends State<AmrapForm> {
   static const _defaults = AmrapParams();
 
-  final _formKey = GlobalKey<FormState>();
   late final _minutes = TextEditingController(
     text: '${widget.intent.initialParams(_defaults).duration.inMinutes}',
   );
@@ -39,41 +37,22 @@ class _AmrapFormState extends State<AmrapForm> {
     final minutes => AmrapParams(duration: Duration(minutes: minutes)),
   };
 
-  Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
-    final services = AppServices.of(context);
-    final workout = widget.intent.toSave(
-      params: _params!,
-      details: _details,
-      now: services.clock.now(),
-    );
-    await services.store.save(workout);
-    if (mounted) Navigator.of(context).pop(workout);
-  }
-
   void _changed(String _) => _details.parametersChanged(_params?.automaticName);
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.intent.title('AMRAP'))),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            WorkoutNameField(controller: _details),
-            NumberField(
-              controller: _minutes,
-              label: 'Duration (min)',
-              onChanged: _changed,
-            ),
-            WorkoutNotesField(controller: _details),
-            const SizedBox(height: 8),
-            FilledButton(onPressed: _save, child: const Text('Save')),
-          ],
+    return WorkoutForm(
+      intent: widget.intent,
+      workoutType: 'AMRAP',
+      details: _details,
+      params: () => _params,
+      fields: [
+        NumberField(
+          controller: _minutes,
+          label: 'Duration (min)',
+          onChanged: _changed,
         ),
-      ),
+      ],
     );
   }
 }

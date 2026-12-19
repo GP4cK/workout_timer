@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../app.dart';
 import '../workout/workout.dart';
 import 'form_intent.dart';
-import 'name_and_notes.dart';
 import 'number_field.dart';
+import 'workout_form.dart';
 
 /// Creates, edits or duplicates an EMOM, depending on [intent]. Pops with
 /// the saved Workout.
@@ -20,7 +19,6 @@ class EmomForm extends StatefulWidget {
 class _EmomFormState extends State<EmomForm> {
   static const _defaults = EmomParams();
 
-  final _formKey = GlobalKey<FormState>();
   late final _minutes = TextEditingController(
     text: '${widget.intent.initialParams(_defaults).minutes}',
   );
@@ -39,40 +37,22 @@ class _EmomFormState extends State<EmomForm> {
     final minutes => EmomParams(minutes: minutes),
   };
 
-  Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
-    final services = AppServices.of(context);
-    final workout = widget.intent.toSave(
-      params: _params!,
-      details: _details,
-      now: services.clock.now(),
-    );
-    await services.store.save(workout);
-    if (mounted) Navigator.of(context).pop(workout);
-  }
+  void _changed(String _) => _details.parametersChanged(_params?.automaticName);
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.intent.title('EMOM'))),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            WorkoutNameField(controller: _details),
-            NumberField(
-              controller: _minutes,
-              label: 'Minutes',
-              onChanged: (_) =>
-                  _details.parametersChanged(_params?.automaticName),
-            ),
-            WorkoutNotesField(controller: _details),
-            const SizedBox(height: 8),
-            FilledButton(onPressed: _save, child: const Text('Save')),
-          ],
+    return WorkoutForm(
+      intent: widget.intent,
+      workoutType: 'EMOM',
+      details: _details,
+      params: () => _params,
+      fields: [
+        NumberField(
+          controller: _minutes,
+          label: 'Minutes',
+          onChanged: _changed,
         ),
-      ),
+      ],
     );
   }
 }
