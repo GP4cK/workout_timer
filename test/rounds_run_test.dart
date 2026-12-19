@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/harness.dart';
@@ -209,4 +210,51 @@ void main() {
     expect(find.text('Rounds completed'), findsOneWidget);
     expect(find.text('2'), findsOneWidget);
   });
+  testWidgets('the end screen lists each Round\'s time', (tester) async {
+    await launchApp(tester);
+    await createRounds(tester, restSeconds: 10, targetRounds: 3);
+    await startWorkout(tester, 'Rounds × 3 · 10s rest');
+    await elapse(tester, 5);
+
+    // Round 1: 20s of work, then the full rest.
+    await elapse(tester, 20);
+    await tapAnywhere(tester);
+    await elapse(tester, 10);
+    // Round 2: an accidental tap at 30s, undone 3s later; done at 35s.
+    await elapse(tester, 30);
+    await tapAnywhere(tester);
+    await elapse(tester, 3);
+    await tester.tap(find.text('UNDO'));
+    await tester.pump();
+    await elapse(tester, 2);
+    await tapAnywhere(tester);
+    // Skip the rest after 2s. Round 3: 1:05 of work.
+    await elapse(tester, 2);
+    await tester.tap(find.text('SKIP REST'));
+    await tester.pump();
+    await elapse(tester, 65);
+    await tapAnywhere(tester);
+
+    expect(find.text('Total time'), findsOneWidget);
+    expect(find.text('2:12'), findsOneWidget);
+    expect(find.text('Rounds completed'), findsOneWidget);
+    expect(find.text('3'), findsOneWidget);
+    expectSplit(tester, 1, '0:20');
+    expectSplit(tester, 2, '0:35');
+    expectSplit(tester, 3, '1:05');
+    expect(find.text('Round 4'), findsNothing);
+  });
+}
+
+/// Expects the end screen to show [time] for Round [round].
+void expectSplit(WidgetTester tester, int round, String time) {
+  final row = find.ancestor(
+    of: find.text('Round $round'),
+    matching: find.byType(Row),
+  );
+  expect(
+    find.descendant(of: row.first, matching: find.text(time)),
+    findsOneWidget,
+    reason: 'Round $round took $time',
+  );
 }
