@@ -3,11 +3,16 @@ import 'package:flutter/services.dart';
 
 import '../app.dart';
 import '../workout/workout.dart';
+import 'form_intent.dart';
 import 'name_and_notes.dart';
+import 'number_field.dart';
 
-/// Creates a Rounds Workout. Pops with the saved Workout.
+/// Creates, edits or duplicates a Rounds Workout, depending on [intent].
+/// Pops with the saved Workout.
 class RoundsForm extends StatefulWidget {
-  const RoundsForm({super.key});
+  const RoundsForm({super.key, this.intent = const CreateWorkout()});
+
+  final WorkoutFormIntent intent;
 
   @override
   State<RoundsForm> createState() => _RoundsFormState();
@@ -17,9 +22,12 @@ class _RoundsFormState extends State<RoundsForm> {
   static const _defaults = RoundsParams();
 
   final _formKey = GlobalKey<FormState>();
-  late final _rest = TextEditingController(text: '${_defaults.rest.inSeconds}');
-  final _target = TextEditingController();
-  late final _details = NameAndNotesController(name: _defaults.automaticName);
+  late final _initial = widget.intent.initialParams(_defaults);
+  late final _rest = TextEditingController(text: '${_initial.rest.inSeconds}');
+  late final _target = TextEditingController(
+    text: _initial.targetRounds?.toString() ?? '',
+  );
+  late final _details = widget.intent.initialNameAndNotes(_defaults);
 
   @override
   void dispose() {
@@ -31,25 +39,22 @@ class _RoundsFormState extends State<RoundsForm> {
 
   /// The parameters as entered, or null while any field is invalid.
   RoundsParams? get _params {
-    final rest = _atLeastOne(_rest.text);
-    final target = _optionalTarget(_target.text);
-    if (rest == null || target == _invalid) return null;
+    final rest = atLeastOne(_rest.text);
+    final target = _targetOf(_target.text);
+    if (rest == null || target is _InvalidTarget) return null;
     return RoundsParams(
       rest: Duration(seconds: rest),
-      targetRounds: target,
+      targetRounds: (target as _Target).rounds,
     );
   }
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     final services = AppServices.of(context);
-    final params = _params!;
-    final workout = Workout(
-      id: newWorkoutId(services.clock.now()),
-      name: _details.nameToSave(params.automaticName),
-      hasAutomaticName: _details.hasAutomaticName,
-      notes: _details.notesToSave,
-      params: params,
+    final workout = widget.intent.toSave(
+      params: _params!,
+      details: _details,
+      now: services.clock.now(),
     );
     await services.store.save(workout);
     if (mounted) Navigator.of(context).pop(workout);
@@ -60,27 +65,33 @@ class _RoundsFormState extends State<RoundsForm> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Rounds')),
+      appBar: AppBar(title: Text(widget.intent.title('Rounds'))),
       body: Form(
         key: _formKey,
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
             WorkoutNameField(controller: _details),
-            _NumberField(
+            NumberField(
               controller: _rest,
               label: 'Rest (s)',
               onChanged: _changed,
-              validator: (text) =>
-                  _atLeastOne(text) == null ? 'Must be at least 1' : null,
             ),
-            _NumberField(
-              controller: _target,
-              label: 'Target Rounds (optional)',
-              onChanged: _changed,
-              validator: (text) => _optionalTarget(text) == _invalid
-                  ? 'Must be at least 1'
-                  : null,
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: TextFormField(
+                controller: _target,
+                decoration: const InputDecoration(
+                  labelText: 'Target Rounds (optional)',
+                  helperText: 'Leave empty to keep going until you Finish',
+                ),
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                onChanged: _changed,
+                validator: (text) => _targetOf(text ?? '') is _InvalidTarget
+                    ? 'Must be at least 1'
+                    : null,
+              ),
             ),
             WorkoutNotesField(controller: _details),
             const SizedBox(height: 8),
@@ -92,44 +103,22 @@ class _RoundsFormState extends State<RoundsForm> {
   }
 }
 
-class _NumberField extends StatelessWidget {
-  const _NumberField({
-    required this.controller,
-    required this.label,
-    required this.onChanged,
-    required this.validator,
-  });
+/// The target as entered: a number of Rounds, none, or invalid.
+sealed class _TargetEntry {}
 
-  final TextEditingController controller;
-  final String label;
-  final ValueChanged<String> onChanged;
-  final String? Function(String text) validator;
+class _Target extends _TargetEntry {
+  _Target(this.rounds);
 
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: TextFormField(
-        controller: controller,
-        decoration: InputDecoration(labelText: label),
-        keyboardType: TextInputType.number,
-        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        onChanged: onChanged,
-        validator: (text) => validator(text ?? ''),
-      ),
-    );
-  }
+  /// Null when open-ended.
+  final int? rounds;
 }
 
-/// Marks an entered target that isn't a valid number of Rounds.
-const _invalid = -1;
+class _InvalidTarget extends _TargetEntry {}
 
-int? _atLeastOne(String text) {
-  final n = int.tryParse(text);
-  return n != null && n >= 1 ? n : null;
+_TargetEntry _targetOf(String text) {
+  if (text.trim().isEmpty) return _Target(null);
+  return switch (atLeastOne(text)) {
+    null => _InvalidTarget(),
+    final rounds => _Target(rounds),
+  };
 }
-
-/// The target as entered: null when blank (open-ended), [_invalid] when not
-/// at least 1.
-int? _optionalTarget(String text) =>
-    text.trim().isEmpty ? null : _atLeastOne(text) ?? _invalid;

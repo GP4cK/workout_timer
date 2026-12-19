@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/harness.dart';
+import 'support/rounds.dart';
 
 void main() {
   testWidgets('a Round\'s work counts up until the athlete taps anywhere, then '

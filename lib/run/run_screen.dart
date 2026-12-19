@@ -43,6 +43,7 @@ class _RunScreenState extends State<RunScreen> {
       getReady: widget.getReady,
     );
     _cuesPlayedUpTo = _run.startedAt;
+    unawaited(_services.keepAlive.start(workoutName: widget.workout.name));
     _ticker = Timer.periodic(_refresh, (_) => _tick());
   }
 
@@ -50,7 +51,13 @@ class _RunScreenState extends State<RunScreen> {
     final now = _services.clock.now();
     _playCuesUpTo(now);
     setState(() {});
-    if (_run.stateAt(now).isDone) _ticker?.cancel();
+    if (_run.stateAt(now).isDone) _endRun();
+  }
+
+  /// No more cues or updates, and the phone returns to normal.
+  void _endRun() {
+    _ticker?.cancel();
+    unawaited(_services.keepAlive.stop());
   }
 
   void _playCuesUpTo(DateTime now) {
@@ -73,18 +80,10 @@ class _RunScreenState extends State<RunScreen> {
     }
   }
 
-  /// Gives [command] to the run now, with the cues it causes.
-  void _command(RunCommand command) {
-    final now = _services.clock.now();
-    _playCuesUpTo(now);
-    _play(_run.perform(command, now));
-    setState(() {});
-    if (_run.stateAt(now).isDone) _ticker?.cancel();
-  }
-
   @override
   void dispose() {
-    _ticker?.cancel();
+    // Covers leaving the run screen by any route, e.g. the system back button.
+    _endRun();
     super.dispose();
   }
 
@@ -95,15 +94,25 @@ class _RunScreenState extends State<RunScreen> {
     return _RunView(
       workout: widget.workout,
       state: state,
-      onCommand: _command,
+      onAction: _act,
       onStop: _stop,
     );
+  }
+
+  /// Passes the athlete's command to the run, then shows its effect, and
+  /// plays the cues it causes, at once.
+  void _act(RunAction action) {
+    final now = _services.clock.now();
+    _playCuesUpTo(now);
+    _play(_run.act(action, now));
+    setState(() {});
+    if (_run.stateAt(now).isDone) _endRun();
   }
 
   /// Abandons the run: no more cues or updates, even while the screen is
   /// still animating away.
   void _stop() {
-    _ticker?.cancel();
+    _endRun();
     Navigator.of(context).pop();
   }
 }
@@ -115,20 +124,21 @@ class _RunView extends StatelessWidget {
   const _RunView({
     required this.workout,
     required this.state,
-    required this.onCommand,
+    required this.onAction,
     required this.onStop,
   });
 
   final Workout workout;
   final RunState state;
-  final ValueChanged<RunCommand> onCommand;
+  final ValueChanged<RunAction> onAction;
   final VoidCallback onStop;
 
   @override
   Widget build(BuildContext context) {
     final bg = phaseColour(state.phase);
     final fg = textColourOn(bg);
-    final band = Color.lerp(bg, Colors.black, 0.25)!;
+    final counter = _counterOf(workout, state);
+    final canTap = state.actions.contains(RunAction.tap);
     TextStyle text(double size, [FontWeight weight = FontWeight.w700]) =>
         TextStyle(color: fg, fontSize: size, fontWeight: weight);
 
@@ -138,13 +148,12 @@ class _RunView extends StatelessWidget {
       body: Column(
         children: [
           Expanded(
-            // The whole area above the band is the tap target.
+            // The whole area above the band is the tap target, so a knuckle
+            // anywhere will do.
             child: GestureDetector(
               key: const Key('tap-target'),
               behavior: HitTestBehavior.opaque,
-              onTap: state.available.contains(RunCommand.tap)
-                  ? () => onCommand(RunCommand.tap)
-                  : null,
+              onTap: canTap ? () => onAction(RunAction.tap) : null,
               child: SafeArea(
                 bottom: false,
                 child: Stack(
@@ -161,18 +170,18 @@ class _RunView extends StatelessWidget {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Text(
-                                'ROUND',
+                                counter.label,
                                 style: text(16).copyWith(letterSpacing: 2),
                               ),
                               Flexible(
                                 child: FittedBox(
                                   child: Text(
-                                    '${state.round}',
+                                    '${counter.value}',
                                     style: text(160, FontWeight.w900),
                                   ),
                                 ),
                               ),
-                              if (state.totalRounds case final total?)
+                              if (counter.total case final total?)
                                 Text('of $total', style: text(24)),
                             ],
                           ),
@@ -200,17 +209,20 @@ class _RunView extends StatelessWidget {
                                   ),
                                 ),
                               ),
-                              if (_tapHint(workout.params, state)
-                                  case final hint?)
+                              if (_secondaryLine(workout, state)
+                                  case final line?)
+                                Text(line, style: text(20)),
+                              if (canTap)
                                 Padding(
-                                  padding: const EdgeInsets.only(bottom: 12),
+                                  padding: const EdgeInsets.only(top: 8),
                                   child: Text(
-                                    hint,
+                                    _tapHint(workout),
                                     style: text(
                                       13,
                                     ).copyWith(letterSpacing: 1.5),
                                   ),
                                 ),
+                              const SizedBox(height: 12),
                               if (workout.notes.isNotEmpty)
                                 _Notes(workout.notes, color: fg),
                             ],
@@ -237,10 +249,10 @@ class _RunView extends StatelessWidget {
           ),
           _ActionBand(
             workout: workout,
-            state: state,
-            colour: band,
-            textColour: fg,
-            onCommand: onCommand,
+            actions: state.actions,
+            onAction: onAction,
+            background: Color.lerp(bg, Colors.black, 0.25)!,
+            foreground: fg,
           ),
         ],
       ),
@@ -248,38 +260,73 @@ class _RunView extends StatelessWidget {
   }
 }
 
+/// What the top third counts: its label, the number, and the total if any.
+typedef _Counter = ({String label, int value, int? total});
+
+_Counter _counterOf(Workout workout, RunState state) =>
+    switch (workout.params) {
+      AmrapParams() => (
+        label: 'ROUNDS DONE',
+        value: state.roundsDone,
+        total: null,
+      ),
+      // An EMOM Round is a minute.
+      EmomParams() => (
+        label: 'MINUTE',
+        value: state.round,
+        total: state.totalRounds,
+      ),
+      _ => (label: 'ROUND', value: state.round, total: state.totalRounds),
+    };
+
+/// The line below the clock, if the Workout Type has one.
+String? _secondaryLine(Workout workout, RunState state) =>
+    switch ((workout.params, state.lastRoundTime)) {
+      (AmrapParams() || RoundsParams(), final last?) =>
+        'Last Round ${formatElapsed(last)}',
+      _ => null,
+    };
+
+/// What tapping anywhere does, shown while it is available.
+String _tapHint(Workout workout) => switch (workout.params) {
+  AmrapParams() => 'TAP ANYWHERE TO COUNT A ROUND',
+  RoundsParams() => 'TAP ANYWHERE WHEN ROUND IS DONE',
+  _ => 'TAP ANYWHERE',
+};
+
 /// The darker band along the bottom: large full-width buttons for the
-/// commands available now, or the Workout name when there are none.
+/// commands available right now, or the Workout name when there are none.
 class _ActionBand extends StatelessWidget {
   const _ActionBand({
     required this.workout,
-    required this.state,
-    required this.colour,
-    required this.textColour,
-    required this.onCommand,
+    required this.actions,
+    required this.onAction,
+    required this.background,
+    required this.foreground,
   });
 
   final Workout workout;
-  final RunState state;
-  final Color colour;
-  final Color textColour;
-  final ValueChanged<RunCommand> onCommand;
+  final Set<RunAction> actions;
+  final ValueChanged<RunAction> onAction;
+  final Color background;
+  final Color foreground;
 
-  /// The band's buttons, in the order they are shown.
+  /// The band's buttons, in order. Tapping is not one: it has the whole
+  /// screen above the band.
   static const _buttons = [
-    (RunCommand.undo, 'UNDO'),
-    (RunCommand.skipRest, 'SKIP REST'),
-    (RunCommand.finish, 'FINISH'),
+    (RunAction.undo, 'UNDO'),
+    (RunAction.skipRest, 'SKIP REST'),
+    (RunAction.finish, 'FINISH'),
   ];
 
   @override
   Widget build(BuildContext context) {
     final buttons = [
-      for (final (command, label) in _buttons)
-        if (state.available.contains(command)) (command, label),
+      for (final (action, label) in _buttons)
+        if (actions.contains(action)) (action, label),
     ];
     return ColoredBox(
-      color: colour,
+      color: background,
       child: SafeArea(
         top: false,
         child: Padding(
@@ -292,7 +339,7 @@ class _ActionBand extends StatelessWidget {
                     child: Text(
                       workout.name,
                       style: TextStyle(
-                        color: textColour,
+                        color: foreground,
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                       ),
@@ -300,22 +347,22 @@ class _ActionBand extends StatelessWidget {
                   )
                 : Row(
                     children: [
-                      for (final (command, label) in buttons)
+                      for (final (action, label) in buttons)
                         Expanded(
                           child: Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 4),
                             child: FilledButton(
                               style: FilledButton.styleFrom(
-                                minimumSize: const Size.fromHeight(64),
-                                backgroundColor: textColour.withValues(
+                                backgroundColor: foreground.withValues(
                                   alpha: 0.15,
                                 ),
-                                foregroundColor: textColour,
+                                foregroundColor: foreground,
+                                minimumSize: const Size.fromHeight(64),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                               ),
-                              onPressed: () => onCommand(command),
+                              onPressed: () => onAction(action),
                               child: Text(
                                 label,
                                 style: const TextStyle(
@@ -384,15 +431,6 @@ Future<void> _confirmStop(BuildContext context, VoidCallback onStop) async {
     ),
   );
   if (stop == true && context.mounted) onStop();
-}
-
-/// What tapping the screen does, while it does something.
-String? _tapHint(WorkoutParams params, RunState state) {
-  if (!state.available.contains(RunCommand.tap)) return null;
-  return switch (params) {
-    RoundsParams() => 'TAP ANYWHERE WHEN ROUND IS DONE',
-    _ => null,
-  };
 }
 
 String _phaseLabel(RunPhase phase) => switch (phase) {

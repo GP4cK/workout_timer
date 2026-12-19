@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/harness.dart';
+import 'support/rounds.dart';
 
 void main() {
   testWidgets(
@@ -47,7 +48,7 @@ void main() {
     await openRoundsForm(tester);
 
     await enterField(tester, 'Rest (s)', '0');
-    await tapSave(tester);
+    await saveForm(tester);
 
     expect(find.text('Must be at least 1'), findsOneWidget);
     expect(await app.store.list(), isEmpty);
@@ -58,7 +59,7 @@ void main() {
     await openRoundsForm(tester);
 
     await enterField(tester, 'Target Rounds (optional)', '0');
-    await tapSave(tester);
+    await saveForm(tester);
 
     expect(find.text('Must be at least 1'), findsOneWidget);
     expect(await app.store.list(), isEmpty);

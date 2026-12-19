@@ -1,3 +1,5 @@
+import '../format.dart';
+
 /// A saved configuration of one Workout Type and its parameters.
 class Workout {
   const Workout({
@@ -99,6 +101,46 @@ class RoundsParams extends WorkoutParams {
 
   @override
   int get hashCode => Object.hash(rest, targetRounds);
+}
+
+/// A single countdown of [duration] during which the athlete counts the
+/// Rounds they complete.
+class AmrapParams extends WorkoutParams {
+  const AmrapParams({this.duration = const Duration(minutes: 30)});
+
+  final Duration duration;
+
+  @override
+  String get automaticName => duration.inSeconds % 60 == 0
+      ? 'AMRAP ${duration.inMinutes} min'
+      : 'AMRAP ${formatMinutesSeconds(duration.inSeconds)}';
+
+  @override
+  bool operator ==(Object other) =>
+      other is AmrapParams && other.duration == duration;
+
+  @override
+  int get hashCode => duration.hashCode;
+}
+
+/// [minutes] back-to-back 60-second Rounds.
+class EmomParams extends WorkoutParams {
+  const EmomParams({this.minutes = 10}) : assert(minutes >= 1);
+
+  /// Every EMOM Round lasts exactly one minute.
+  static const round = Duration(minutes: 1);
+
+  final int minutes;
+
+  @override
+  String get automaticName => 'EMOM $minutes min';
+
+  @override
+  bool operator ==(Object other) =>
+      other is EmomParams && other.minutes == minutes;
+
+  @override
+  int get hashCode => minutes.hashCode;
 }
 
 /// A new, unique Workout id.

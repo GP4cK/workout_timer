@@ -2,21 +2,6 @@ import '../workout/workout.dart';
 
 enum RunPhase { getReady, work, rest, done }
 
-/// What the athlete can do to a run.
-enum RunCommand {
-  /// Tapping anywhere on the screen: ends a Round's work.
-  tap,
-
-  /// Takes back the last tap, as if it never happened.
-  undo,
-
-  /// Ends the rest early and starts the next Round now.
-  skipRest,
-
-  /// Ends the run now; a Round whose work isn't done doesn't count.
-  finish,
-}
-
 /// A sound the run asks for at one instant.
 enum Cue {
   /// One of the 3-2-1 beeps before a timed transition.
@@ -27,6 +12,22 @@ enum Cue {
 
   /// The run reached done.
   end,
+}
+
+/// A command the athlete can give during a run.
+enum RunAction {
+  /// Tapping anywhere on the screen: counts a Round (AMRAP) or ends a
+  /// Round's work (Rounds).
+  tap,
+
+  /// Taking back the last tap, as if it never happened.
+  undo,
+
+  /// Ending a rest early to start the next Round now.
+  skipRest,
+
+  /// Ending the run now; a Round whose work isn't done doesn't count.
+  finish,
 }
 
 /// How many seconds before a timed transition the countdown ticks start.
@@ -41,8 +42,9 @@ class RunState {
     required this.clock,
     required this.clockCountsUp,
     required this.roundsDone,
+    required this.roundTimes,
     required this.totalElapsed,
-    this.available = const {},
+    required this.actions,
   });
 
   final RunPhase phase;
@@ -59,20 +61,27 @@ class RunState {
   final bool clockCountsUp;
   final int roundsDone;
 
+  /// The time of each Round the athlete has counted, in order. Empty for
+  /// Workout Types whose Rounds are timed by the clock.
+  final List<Duration> roundTimes;
+
   /// Time since the end of Get Ready.
   final Duration totalElapsed;
 
   /// The commands the athlete can give right now.
-  final Set<RunCommand> available;
+  final Set<RunAction> actions;
 
   bool get isDone => phase == RunPhase.done;
+
+  /// The time of the last counted Round, or null before the first.
+  Duration? get lastRoundTime => roundTimes.lastOrNull;
 }
 
 /// One run of a Workout: the timer engine.
 ///
 /// The state is derived from the wall-clock time elapsed since [startedAt]
-/// plus the commands the athlete gave, never by counting ticks, so asking for
-/// the state at any instant (however far apart the calls are) gives the
+/// plus the athlete's recorded commands, never by counting ticks, so asking
+/// for the state at any instant (however far apart the calls are) gives the
 /// right answer.
 class WorkoutRun {
   WorkoutRun({
@@ -86,84 +95,90 @@ class WorkoutRun {
   final Duration getReady;
   final _Pattern _pattern;
 
-  /// The commands given so far, in order, with their offset from [startedAt].
-  final List<(Duration, RunCommand)> _commands = [];
+  /// The athlete's commands, with their offset from [startedAt], in order.
+  final List<(Duration, RunAction)> _actions = [];
 
   RunState stateAt(DateTime now) {
-    final at = _offset(now);
-    final phases = _phasesUpTo(at);
-    final current = phases.last;
-    final sinceGo = at < getReady ? Duration.zero : at - getReady;
-    final roundsDone = phases.where((p) => p.completed).length;
-    return switch (current.phase) {
-      RunPhase.done => RunState(
+    final at = _sinceStart(now);
+    final run = _replayUpTo(at);
+    final current = run.current;
+    final roundTimes = List<Duration>.unmodifiable(run.roundTimes);
+    // Rounds completed by the clock, plus those the athlete counted.
+    final roundsDone =
+        run.phases.where((p) => p.completedRound).length + roundTimes.length;
+
+    if (current.phase == RunPhase.done) {
+      final total = current.start - getReady;
+      return RunState(
         phase: RunPhase.done,
         round: current.round,
         totalRounds: _pattern.totalRounds,
-        clock: current.start - getReady,
+        clock: total,
         clockCountsUp: true,
         roundsDone: roundsDone,
-        totalElapsed: current.start - getReady,
-      ),
-      _ => RunState(
-        phase: current.phase,
-        round: current.round,
-        totalRounds: _pattern.totalRounds,
-        clock: switch (current.plannedEnd) {
-          null => at - current.start,
-          final end => end - at,
-        },
-        clockCountsUp: current.plannedEnd == null,
-        roundsDone: roundsDone,
-        totalElapsed: sinceGo,
-        available: _pattern.available(current),
-      ),
-    };
+        roundTimes: roundTimes,
+        totalElapsed: total,
+        actions: const {},
+      );
+    }
+    return RunState(
+      phase: current.phase,
+      round: current.round,
+      totalRounds: _pattern.totalRounds,
+      clock: switch (current.plannedEnd) {
+        null => at - current.start,
+        final end => end - at,
+      },
+      clockCountsUp: current.plannedEnd == null,
+      roundsDone: roundsDone,
+      roundTimes: roundTimes,
+      totalElapsed: at < getReady ? Duration.zero : at - getReady,
+      actions: _pattern.actions(run),
+    );
   }
 
-  /// Gives [command] at [now], and returns the cues it causes right away.
+  /// The athlete gives [action] at [now]. Returns the cues it causes at
+  /// [now], e.g. the rest starting on a tap, or the end on Finish.
   ///
-  /// Cues due up to [now] must already have been taken with [cuesBetween]:
-  /// the returned cues are the ones the command adds at [now], and later
-  /// windows of [cuesBetween] start after [now]. A command that isn't
-  /// available at [now] is ignored.
-  List<Cue> perform(RunCommand command, DateTime now) {
-    var at = _offset(now);
-    if (_commands.isNotEmpty && at < _commands.last.$1) at = _commands.last.$1;
-    if (!_pattern.available(_phasesUpTo(at).last).contains(command)) {
-      return const [];
-    }
+  /// Cues due up to [now] must already have been taken with [cuesBetween],
+  /// whose later windows start after [now]. Ignored, with no cues, when
+  /// [action] isn't available at [now].
+  List<Cue> act(RunAction action, DateTime now) {
+    var at = _sinceStart(now);
+    if (_actions.isNotEmpty && at < _actions.last.$1) at = _actions.last.$1;
+    if (!_pattern.actions(_replayUpTo(at)).contains(action)) return const [];
     final before = _cuesAt(at);
-    _commands.add((at, command));
-    final added = _cuesAt(at);
+    _actions.add((at, action));
+    final caused = _cuesAt(at);
     for (final cue in before) {
-      added.remove(cue);
+      caused.remove(cue);
     }
-    return added;
+    return caused;
   }
 
   /// The cues due after [after], up to and including [upTo], in order.
   ///
-  /// Each cue belongs to one instant of the run, so asking for consecutive
-  /// windows (each starting where the previous one ended) yields every cue
-  /// exactly once, however far apart the calls are.
+  /// Each cue belongs to one instant of the run, and a command only changes
+  /// the cues from its own instant on, so asking for consecutive windows
+  /// (each starting where the previous one ended) yields every cue exactly
+  /// once, however far apart the calls are.
   List<Cue> cuesBetween(DateTime after, DateTime upTo) {
-    final from = _offset(after);
-    final to = _offset(upTo);
+    final from = after.difference(startedAt);
+    final to = _sinceStart(upTo);
     return [
-      for (final (at, cue) in _cueSchedule(to))
+      for (final (at, cue) in _cueScheduleUpTo(to))
         if (at > from && at <= to) cue,
     ];
   }
 
   List<Cue> _cuesAt(Duration at) => [
-    for (final (instant, cue) in _cueSchedule(at))
+    for (final (instant, cue) in _cueScheduleUpTo(at))
       if (instant == at) cue,
   ];
 
-  Duration _offset(DateTime now) {
-    final offset = now.difference(startedAt);
-    return offset.isNegative ? Duration.zero : offset;
+  Duration _sinceStart(DateTime now) {
+    final elapsed = now.difference(startedAt);
+    return elapsed.isNegative ? Duration.zero : elapsed;
   }
 
   /// Every cue of the run up to [upTo], with its offset from [startedAt], in
@@ -173,9 +188,9 @@ class WorkoutRun {
   /// except where that would land on the start of the phase itself (which
   /// already has its phase-start sound). On entering a phase: a phase start,
   /// or the end cue when the run is done.
-  List<(Duration, Cue)> _cueSchedule(Duration upTo) {
+  List<(Duration, Cue)> _cueScheduleUpTo(Duration upTo) {
     final schedule = <(Duration, Cue)>[];
-    for (final phase in _phasesUpTo(upTo)) {
+    for (final phase in _replayUpTo(upTo).phases) {
       switch (phase.phase) {
         case RunPhase.getReady:
           break;
@@ -187,6 +202,7 @@ class WorkoutRun {
       if (phase.plannedEnd case final plannedEnd?) {
         for (var s = _countdownTicks; s >= 1; s--) {
           final at = plannedEnd - Duration(seconds: s);
+          // A phase cut short by a command loses its remaining ticks.
           if (at > phase.start && at < (phase.end ?? plannedEnd)) {
             schedule.add((at, Cue.countdownTick));
           }
@@ -196,34 +212,48 @@ class WorkoutRun {
     return schedule;
   }
 
-  /// The run's phases from Get Ready to the one under way at [at], replaying
-  /// the commands given up to then.
-  List<_Phase> _phasesUpTo(Duration at) {
-    final phases = [_Phase(RunPhase.getReady, 1, Duration.zero, getReady)];
+  /// The run from Get Ready to the phase under way at [at], replaying the
+  /// athlete's commands given up to then.
+  _Replay _replayUpTo(Duration at) {
+    final run = _Replay(_Phase(RunPhase.getReady, 1, Duration.zero, getReady));
 
-    // Moves through the timed phases that run out by [t].
+    // Moves on through the timed phases that run out by [t].
     void runUntil(Duration t) {
       while (true) {
-        final end = phases.last.plannedEnd;
+        final ended = run.current;
+        final end = ended.plannedEnd;
         if (end == null || end > t) return;
-        final ended = phases.last..end = end;
-        ended.completed = ended.phase == RunPhase.work;
-        phases.add(
-          ended.phase == RunPhase.getReady
-              ? _pattern.firstWork(end)
-              : _pattern.after(ended),
-        );
+        ended.end = end;
+        if (ended.phase == RunPhase.getReady) {
+          run.phases.add(_pattern.firstWork(end));
+        } else {
+          ended.completedRound = _pattern.completesRound(ended);
+          run.phases.add(_pattern.after(ended));
+        }
       }
     }
 
-    for (final (instant, command) in _commands) {
+    for (final (instant, action) in _actions) {
       if (instant > at) break;
       runUntil(instant);
-      _pattern.apply(command, phases, instant);
+      _pattern.apply(action, run, instant);
     }
     runUntil(at);
-    return phases;
+    return run;
   }
+}
+
+/// A run replayed up to some instant.
+class _Replay {
+  _Replay(_Phase getReady) : phases = [getReady];
+
+  /// From Get Ready to the phase under way.
+  final List<_Phase> phases;
+
+  /// The time of each Round the athlete has counted, in order.
+  final List<Duration> roundTimes = [];
+
+  _Phase get current => phases.last;
 }
 
 /// One phase of a run, from [start] (an offset from the run's start).
@@ -240,8 +270,8 @@ class _Phase {
   /// When the phase ended, once it has.
   Duration? end;
 
-  /// Whether this is a Round's work, done in full.
-  bool completed = false;
+  /// Whether this phase running out completed a Round timed by the clock.
+  bool completedRound = false;
 
   Duration? get plannedEnd => length == null ? null : start + length!;
 }
@@ -253,7 +283,9 @@ sealed class _Pattern {
 
   factory _Pattern.of(WorkoutParams params) => switch (params) {
     TabataParams() => _Tabata(params),
+    EmomParams() => _Emom(params),
     RoundsParams() => _Rounds(params),
+    AmrapParams() => _Amrap(params),
   };
 
   int? get totalRounds;
@@ -264,10 +296,14 @@ sealed class _Pattern {
   /// The phase following [ended], a timed phase that ran out.
   _Phase after(_Phase ended);
 
-  Set<RunCommand> available(_Phase current) => const {};
+  /// Whether [ended], a timed phase that ran out, completed a Round.
+  bool completesRound(_Phase ended) => ended.phase == RunPhase.work;
 
-  /// Applies [command], given at [at] during the last of [phases].
-  void apply(RunCommand command, List<_Phase> phases, Duration at) {}
+  /// The commands available in [run]'s current phase.
+  Set<RunAction> actions(_Replay run) => const {};
+
+  /// Applies [action], given at [at], to [run].
+  void apply(RunAction action, _Replay run, Duration at) {}
 }
 
 class _Tabata extends _Pattern {
@@ -298,6 +334,26 @@ class _Tabata extends _Pattern {
   }
 }
 
+/// Back-to-back one-minute Rounds.
+class _Emom extends _Pattern {
+  const _Emom(this.params);
+
+  final EmomParams params;
+
+  @override
+  int get totalRounds => params.minutes;
+
+  @override
+  _Phase firstWork(Duration start) =>
+      _Phase(RunPhase.work, 1, start, EmomParams.round);
+
+  @override
+  _Phase after(_Phase ended) => ended.round == params.minutes
+      ? _Phase(RunPhase.done, ended.round, ended.end!)
+      : _Phase(RunPhase.work, ended.round + 1, ended.end!, EmomParams.round);
+}
+
+/// Untimed work ended by a tap, then a timed rest.
 class _Rounds extends _Pattern {
   const _Rounds(this.params);
 
@@ -314,42 +370,86 @@ class _Rounds extends _Pattern {
       _Phase(RunPhase.work, ended.round + 1, ended.end!);
 
   @override
-  Set<RunCommand> available(_Phase current) => switch (current.phase) {
-    RunPhase.work => const {RunCommand.tap, RunCommand.finish},
+  Set<RunAction> actions(_Replay run) => switch (run.current.phase) {
+    RunPhase.work => const {RunAction.tap, RunAction.finish},
     RunPhase.rest => const {
-      RunCommand.undo,
-      RunCommand.skipRest,
-      RunCommand.finish,
+      RunAction.undo,
+      RunAction.skipRest,
+      RunAction.finish,
     },
     _ => const {},
   };
 
   @override
-  void apply(RunCommand command, List<_Phase> phases, Duration at) {
-    final current = phases.last;
-    switch (command) {
-      case RunCommand.tap:
-        current
-          ..end = at
-          ..completed = true;
-        phases.add(
+  void apply(RunAction action, _Replay run, Duration at) {
+    final current = run.current..end = at;
+    switch (action) {
+      case RunAction.tap:
+        run.roundTimes.add(at - current.start);
+        run.phases.add(
           // No rest after the target Round.
           current.round == params.targetRounds
               ? _Phase(RunPhase.done, current.round, at)
               : _Phase(RunPhase.rest, current.round, at, params.rest),
         );
-      case RunCommand.undo:
-        // Drop the rest the tap started and carry on with the Round's work.
-        phases.removeLast();
-        phases.last
-          ..end = null
-          ..completed = false;
-      case RunCommand.skipRest:
-        current.end = at;
-        phases.add(_Phase(RunPhase.work, current.round + 1, at));
-      case RunCommand.finish:
-        current.end = at;
-        phases.add(_Phase(RunPhase.done, current.round, at));
+      case RunAction.undo:
+        // Drop the rest the tap started: the Round's work carries on from
+        // its original start.
+        run.phases.removeLast();
+        run.current.end = null;
+        run.roundTimes.removeLast();
+      case RunAction.skipRest:
+        run.phases.add(_Phase(RunPhase.work, current.round + 1, at));
+      case RunAction.finish:
+        run.phases.add(_Phase(RunPhase.done, current.round, at));
+    }
+  }
+}
+
+/// A single countdown during which the athlete counts Rounds by tapping.
+class _Amrap extends _Pattern {
+  const _Amrap(this.params);
+
+  final AmrapParams params;
+
+  @override
+  int? get totalRounds => null;
+
+  @override
+  _Phase firstWork(Duration start) =>
+      _Phase(RunPhase.work, 1, start, params.duration);
+
+  @override
+  _Phase after(_Phase ended) => _Phase(RunPhase.done, ended.round, ended.end!);
+
+  /// The countdown running out leaves a partial Round: only taps count.
+  @override
+  bool completesRound(_Phase ended) => false;
+
+  @override
+  Set<RunAction> actions(_Replay run) => switch (run.current.phase) {
+    RunPhase.work => {
+      RunAction.tap,
+      if (run.roundTimes.isNotEmpty) RunAction.undo,
+    },
+    _ => const {},
+  };
+
+  @override
+  void apply(RunAction action, _Replay run, Duration at) {
+    switch (action) {
+      case RunAction.tap:
+        // The current Round started where the counted ones left off.
+        final roundStart = run.roundTimes.fold(
+          run.current.start,
+          (start, time) => start + time,
+        );
+        run.roundTimes.add(at - roundStart);
+      case RunAction.undo:
+        // Its time joins the current Round's again.
+        run.roundTimes.removeLast();
+      case RunAction.skipRest || RunAction.finish:
+        break;
     }
   }
 }

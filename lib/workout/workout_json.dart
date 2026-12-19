@@ -17,15 +17,25 @@ import 'workout_store.dart';
 ///       "notes": "",
 ///       "type": "tabata",
 ///       "params": {"workSeconds": 20, "restSeconds": 10, "rounds": 8}
+///     },
+///     {
+///       "id": "…",
+///       "name": "AMRAP 30 min",
+///       "hasAutomaticName": true,
+///       "notes": "",
+///       "type": "amrap",
+///       "params": {"durationSeconds": 1800}
 ///     }
 ///   ]
 /// }
 /// ```
 ///
 /// `params` by `type`:
+/// - `emom`: `{"minutes": 10}`
 /// - `tabata`: `{"workSeconds": 20, "restSeconds": 10, "rounds": 8}`
 /// - `rounds`: `{"restSeconds": 35, "targetRounds": 10}`; `targetRounds` is
 ///   null when open-ended.
+/// - `amrap`: `{"durationSeconds": 1800}`
 const workoutsDocumentVersion = 1;
 
 Map<String, Object?> workoutsToDocument(
@@ -74,6 +84,14 @@ Map<String, Object?> workoutToJson(Workout workout) => {
       'type': 'rounds',
       'params': {'restSeconds': rest.inSeconds, 'targetRounds': targetRounds},
     },
+    EmomParams(:final minutes) => {
+      'type': 'emom',
+      'params': {'minutes': minutes},
+    },
+    AmrapParams(:final duration) => {
+      'type': 'amrap',
+      'params': {'durationSeconds': duration.inSeconds},
+    },
   },
 };
 
@@ -98,6 +116,10 @@ WorkoutParams _paramsFromJson(String type, Map<String, Object?> p) =>
       'rounds' => RoundsParams(
         rest: Duration(seconds: p['restSeconds']! as int),
         targetRounds: p['targetRounds'] as int?,
+      ),
+      'emom' => EmomParams(minutes: p['minutes']! as int),
+      'amrap' => AmrapParams(
+        duration: Duration(seconds: p['durationSeconds']! as int),
       ),
       _ => throw FormatException('Unknown Workout Type: $type'),
     };

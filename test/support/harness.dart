@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:workout_timer/app.dart';
 import 'package:workout_timer/cues/cue_player.dart';
+import 'package:workout_timer/run/run_keep_alive.dart';
 import 'package:workout_timer/workout/in_memory_workout_store.dart';
 import 'package:workout_timer/workout/workout_store.dart';
 
@@ -22,16 +23,39 @@ class RecordingCuePlayer implements CuePlayer {
   void end() => cues.add(RecordedCue.end);
 }
 
-/// The app wired with the three test fakes: the test binding's fake time
+/// Stands in for the platform keep-alive: remembers whether a run is
+/// currently being kept alive, and for which Workout.
+class FakeRunKeepAlive implements RunKeepAlive {
+  bool isActive = false;
+  String? workoutName;
+
+  @override
+  Future<void> start({required String workoutName}) async {
+    isActive = true;
+    this.workoutName = workoutName;
+  }
+
+  @override
+  Future<void> stop() async {
+    isActive = false;
+  }
+}
+
+/// The app wired with the test fakes: the test binding's fake time
 /// (advanced with `tester.pump(duration)`), an in-memory Workout Store and a
-/// recording Cue Player.
+/// recording Cue Player and a fake Run keep-alive.
 class TestApp {
-  TestApp({WorkoutStore? store, RecordingCuePlayer? cuePlayer})
-    : store = store ?? InMemoryWorkoutStore(),
-      cuePlayer = cuePlayer ?? RecordingCuePlayer();
+  TestApp({
+    WorkoutStore? store,
+    RecordingCuePlayer? cuePlayer,
+    FakeRunKeepAlive? keepAlive,
+  }) : store = store ?? InMemoryWorkoutStore(),
+       cuePlayer = cuePlayer ?? RecordingCuePlayer(),
+       keepAlive = keepAlive ?? FakeRunKeepAlive();
 
   final WorkoutStore store;
   final RecordingCuePlayer cuePlayer;
+  final FakeRunKeepAlive keepAlive;
 
   Future<void> pump(WidgetTester tester, {Size screen = phoneScreen}) async {
     // A portrait phone screen (the app is portrait only).
@@ -44,6 +68,7 @@ class TestApp {
         clock: clock,
         store: store,
         cuePlayer: cuePlayer,
+        keepAlive: keepAlive,
       ),
     );
     await tester.pump();
@@ -102,46 +127,6 @@ Future<void> openTabataForm(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Creates a Rounds Workout through the UI: + → Rounds → fill the form →
-/// Save. Fields left null keep the form's defaults (no target).
-Future<void> createRounds(
-  WidgetTester tester, {
-  int? restSeconds,
-  int? targetRounds,
-  String? name,
-  String? notes,
-}) async {
-  await openRoundsForm(tester);
-  if (name != null) await enterField(tester, 'Name', name);
-  if (notes != null) await enterField(tester, 'Notes', notes);
-  if (restSeconds != null) await enterField(tester, 'Rest (s)', '$restSeconds');
-  if (targetRounds != null) {
-    await enterField(tester, 'Target Rounds (optional)', '$targetRounds');
-  }
-  await tapSave(tester);
-}
-
-Future<void> openRoundsForm(WidgetTester tester) async {
-  await tester.tap(find.byTooltip('New Workout'));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('Rounds'));
-  await tester.pumpAndSettle();
-}
-
-/// Scrolls the Workout form to its Save button and taps it.
-Future<void> tapSave(WidgetTester tester) async {
-  await tester.scrollUntilVisible(
-    find.text('Save'),
-    200,
-    scrollable: find
-        .descendant(of: find.byType(Form), matching: find.byType(Scrollable))
-        .first,
-  );
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('Save'));
-  await tester.pumpAndSettle();
-}
-
 /// Opens the app settings from Home.
 Future<void> openSettings(WidgetTester tester) async {
   await tester.tap(find.byTooltip('Settings'));
@@ -182,6 +167,43 @@ Future<void> startWorkout(WidgetTester tester, String name) async {
   await tester.pump();
 }
 
+/// Opens the ⋮ menu of the Workout named [name] on Home.
+Future<void> openWorkoutMenu(WidgetTester tester, String name) async {
+  await tester.tap(
+    find.descendant(
+      of: find.widgetWithText(ListTile, name),
+      matching: find.byTooltip('More'),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// Picks [action] (Edit, Duplicate or Delete) from the ⋮ menu of the Workout
+/// named [name] on Home.
+Future<void> chooseFromWorkoutMenu(
+  WidgetTester tester,
+  String name,
+  String action,
+) async {
+  await openWorkoutMenu(tester, name);
+  await tester.tap(find.text(action));
+  await tester.pumpAndSettle();
+}
+
+/// Scrolls the Workout form to its Save button and taps it.
+Future<void> saveForm(WidgetTester tester) async {
+  await tester.scrollUntilVisible(
+    find.text('Save'),
+    200,
+    scrollable: find
+        .descendant(of: find.byType(Form), matching: find.byType(Scrollable))
+        .first,
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Save'));
+  await tester.pumpAndSettle();
+}
+
 /// Advances fake time by [seconds] (may be fractional).
 Future<void> elapse(WidgetTester tester, num seconds) =>
     tester.pump(Duration(milliseconds: (seconds * 1000).round()));
@@ -191,10 +213,12 @@ Future<void> elapse(WidgetTester tester, num seconds) =>
 Finder onRunScreen(Finder finder) =>
     find.descendant(of: find.byKey(const Key('run-screen')), matching: finder);
 
-/// Taps the middle of the run screen, as an athlete hitting it with a
-/// knuckle would.
+/// Taps the run screen above the action band, off-centre, as a knuckle might.
 Future<void> tapAnywhere(WidgetTester tester) async {
-  await tester.tapAt(tester.getCenter(find.byKey(const Key('run-screen'))));
+  await tester.tapAt(
+    tester.getTopRight(find.byKey(const Key('tap-target'))) +
+        const Offset(-30, 200),
+  );
   await tester.pump();
 }
 

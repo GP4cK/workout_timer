@@ -47,6 +47,18 @@ void main() {
         name: 'Rounds · 45s rest',
         params: RoundsParams(rest: Duration(seconds: 45)),
       ),
+      'EMOM': const Workout(
+        id: 'emom-1',
+        name: 'EMOM 30 min',
+        notes: '1-2-3… rep ladder',
+        params: EmomParams(minutes: 30),
+      ),
+      'AMRAP': const Workout(
+        id: 'amrap-1',
+        name: 'AMRAP 30 min',
+        notes: 'Swings / presses / squats / push ups',
+        params: AmrapParams(duration: Duration(minutes: 30)),
+      ),
     };
 
     workoutsByType.forEach((type, workout) {
