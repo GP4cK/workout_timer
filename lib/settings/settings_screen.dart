@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../app.dart';
+import '../form/number_field.dart';
 
 /// App-wide settings: the Get Ready duration used by every run.
 class SettingsScreen extends StatefulWidget {
@@ -37,7 +37,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
-    final seconds = int.parse(_getReady!.text);
+    final seconds = atLeastOne(_getReady!.text)!;
     await AppServices.of(context).store.setGetReady(Duration(seconds: seconds));
     if (mounted) Navigator.of(context).pop();
   }
@@ -54,20 +54,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  TextFormField(
+                  NumberField(
                     controller: getReady,
-                    decoration: const InputDecoration(
-                      labelText: 'Get Ready (s)',
-                      helperText: 'Countdown before every Workout',
-                    ),
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    validator: (text) {
-                      final n = int.tryParse(text ?? '');
-                      return n != null && n >= 1 ? null : 'Must be at least 1';
-                    },
+                    label: 'Get Ready (s)',
+                    helperText: 'Countdown before every Workout',
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 8),
                   FilledButton(onPressed: _save, child: const Text('Save')),
                 ],
               ),

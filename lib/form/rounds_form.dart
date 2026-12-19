@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../app.dart';
 import '../workout/workout.dart';
@@ -40,11 +39,14 @@ class _RoundsFormState extends State<RoundsForm> {
   /// The parameters as entered, or null while any field is invalid.
   RoundsParams? get _params {
     final rest = atLeastOne(_rest.text);
-    final target = _targetOf(_target.text);
-    if (rest == null || target is _InvalidTarget) return null;
+    // An empty target means open-ended.
+    final target = atLeastOne(_target.text);
+    if (rest == null || (_target.text.isNotEmpty && target == null)) {
+      return null;
+    }
     return RoundsParams(
       rest: Duration(seconds: rest),
-      targetRounds: (target as _Target).rounds,
+      targetRounds: target,
     );
   }
 
@@ -77,21 +79,12 @@ class _RoundsFormState extends State<RoundsForm> {
               label: 'Rest (s)',
               onChanged: _changed,
             ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: TextFormField(
-                controller: _target,
-                decoration: const InputDecoration(
-                  labelText: 'Target Rounds (optional)',
-                  helperText: 'Leave empty to keep going until you Finish',
-                ),
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                onChanged: _changed,
-                validator: (text) => _targetOf(text ?? '') is _InvalidTarget
-                    ? 'Must be at least 1'
-                    : null,
-              ),
+            NumberField(
+              controller: _target,
+              label: 'Target Rounds (optional)',
+              helperText: 'Leave empty to keep going until you Finish',
+              onChanged: _changed,
+              optional: true,
             ),
             WorkoutNotesField(controller: _details),
             const SizedBox(height: 8),
@@ -101,24 +94,4 @@ class _RoundsFormState extends State<RoundsForm> {
       ),
     );
   }
-}
-
-/// The target as entered: a number of Rounds, none, or invalid.
-sealed class _TargetEntry {}
-
-class _Target extends _TargetEntry {
-  _Target(this.rounds);
-
-  /// Null when open-ended.
-  final int? rounds;
-}
-
-class _InvalidTarget extends _TargetEntry {}
-
-_TargetEntry _targetOf(String text) {
-  if (text.trim().isEmpty) return _Target(null);
-  return switch (atLeastOne(text)) {
-    null => _InvalidTarget(),
-    final rounds => _Target(rounds),
-  };
 }

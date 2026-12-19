@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../app.dart';
 import '../workout/workout.dart';
 import 'form_intent.dart';
 import 'name_and_notes.dart';
+import 'number_field.dart';
 
 /// Creates, edits or duplicates an EMOM, depending on [intent]. Pops with
 /// the saved Workout.
@@ -34,7 +34,7 @@ class _EmomFormState extends State<EmomForm> {
   }
 
   /// The parameters as entered, or null while the minutes are invalid.
-  EmomParams? get _params => switch (_atLeastOne(_minutes.text)) {
+  EmomParams? get _params => switch (atLeastOne(_minutes.text)) {
     null => null,
     final minutes => EmomParams(minutes: minutes),
   };
@@ -61,19 +61,11 @@ class _EmomFormState extends State<EmomForm> {
           padding: const EdgeInsets.all(16),
           children: [
             WorkoutNameField(controller: _details),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: TextFormField(
-                controller: _minutes,
-                decoration: const InputDecoration(labelText: 'Minutes'),
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                onChanged: (_) =>
-                    _details.parametersChanged(_params?.automaticName),
-                validator: (text) => _atLeastOne(text ?? '') == null
-                    ? 'Must be at least 1'
-                    : null,
-              ),
+            NumberField(
+              controller: _minutes,
+              label: 'Minutes',
+              onChanged: (_) =>
+                  _details.parametersChanged(_params?.automaticName),
             ),
             WorkoutNotesField(controller: _details),
             const SizedBox(height: 8),
@@ -83,9 +75,4 @@ class _EmomFormState extends State<EmomForm> {
       ),
     );
   }
-}
-
-int? _atLeastOne(String text) {
-  final n = int.tryParse(text);
-  return n != null && n >= 1 ? n : null;
 }

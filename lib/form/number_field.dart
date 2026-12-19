@@ -1,18 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// A whole-number field of the Workout form that must be at least 1.
+/// A whole-number form field that must be at least 1, or may be left empty
+/// when [optional].
 class NumberField extends StatelessWidget {
   const NumberField({
     super.key,
     required this.controller,
     required this.label,
-    required this.onChanged,
+    this.helperText,
+    this.onChanged,
+    this.optional = false,
   });
 
   final TextEditingController controller;
   final String label;
-  final ValueChanged<String> onChanged;
+  final String? helperText;
+  final ValueChanged<String>? onChanged;
+  final bool optional;
 
   @override
   Widget build(BuildContext context) {
@@ -20,12 +25,14 @@ class NumberField extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 16),
       child: TextFormField(
         controller: controller,
-        decoration: InputDecoration(labelText: label),
+        decoration: InputDecoration(labelText: label, helperText: helperText),
         keyboardType: TextInputType.number,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         onChanged: onChanged,
         validator: (text) =>
-            atLeastOne(text ?? '') == null ? 'Must be at least 1' : null,
+            (optional && (text ?? '').isEmpty) || atLeastOne(text ?? '') != null
+            ? null
+            : 'Must be at least 1',
       ),
     );
   }
