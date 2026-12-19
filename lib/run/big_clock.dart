@@ -13,20 +13,28 @@ class BigClock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = TextStyle(
-      color: color,
-      fontSize: 100,
-      fontWeight: FontWeight.w900,
-      height: 1,
-      letterSpacing: -2,
-      fontFeatures: const [FontFeature.tabularFigures()],
+    // Resolved against the inherited style once, so the text is measured in
+    // exactly the font it is drawn in.
+    final inherited = DefaultTextStyle.of(context);
+    final style = inherited.style.merge(
+      TextStyle(
+        color: color,
+        fontSize: 100,
+        fontWeight: FontWeight.w900,
+        height: 1,
+        letterSpacing: -2,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
     );
+    final textDirection = Directionality.of(context);
     return LayoutBuilder(
       builder: (context, box) {
         final painter = TextPainter(
           text: TextSpan(text: text, style: style),
-          textDirection: TextDirection.ltr,
+          textDirection: textDirection,
           textScaler: TextScaler.noScaling,
+          textWidthBasis: inherited.textWidthBasis,
+          textHeightBehavior: inherited.textHeightBehavior,
         )..layout();
         final natural = painter.size;
         painter.dispose();
@@ -41,7 +49,16 @@ class BigClock extends StatelessWidget {
             height: natural.height * scaleY,
             child: FittedBox(
               fit: BoxFit.fill,
-              child: Text(text, style: style, textScaler: TextScaler.noScaling),
+              child: Text(
+                text,
+                style: style,
+                textDirection: textDirection,
+                textScaler: TextScaler.noScaling,
+                textWidthBasis: inherited.textWidthBasis,
+                textHeightBehavior: inherited.textHeightBehavior,
+                maxLines: 1,
+                softWrap: false,
+              ),
             ),
           ),
         );

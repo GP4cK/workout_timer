@@ -75,6 +75,34 @@ void main() {
     expect(runScreenTextColour(tester, '0:10'), Colors.white);
   });
 
+  // In the test font every glyph is a 1em square, so "0:05" at 100px with
+  // -2px letter spacing is naturally 392 × 100.
+  testWidgets('the clock fills the width and stretches to at most 1.4× its '
+      'natural height', (tester) async {
+    await launchApp(tester);
+    await createTabata(tester);
+    await startWorkout(tester, 'Tabata 20/10 × 8');
+
+    final clock = tester.getRect(onRunScreen(find.text('0:05')));
+    // The screen's width less 8px of padding each side.
+    expect(clock.width, moreOrLessEquals(344, epsilon: 0.1));
+    // There is room for more, so the stretch caps at 1.4 × 344 × 100 / 392.
+    expect(clock.height, moreOrLessEquals(122.86, epsilon: 0.1));
+  });
+
+  testWidgets('on a short, wide screen the clock stretches only as tall as '
+      'there is room for', (tester) async {
+    await launchApp(tester, screen: const Size(1000, 480));
+    await createTabata(tester);
+    await startWorkout(tester, 'Tabata 20/10 × 8');
+
+    final clock = tester.getRect(onRunScreen(find.text('0:05')));
+    expect(clock.width, moreOrLessEquals(984, epsilon: 0.1));
+    // Below the 1.4 × 984 × 100 / 392 cap, and yet no overflow.
+    expect(clock.height, lessThan(300));
+    expect(clock.height, greaterThan(100));
+  });
+
   testWidgets('skipping fake time forward by any amount lands on the right '
       'phase and clock', (tester) async {
     await launchApp(tester);
