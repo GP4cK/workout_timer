@@ -12,7 +12,7 @@ import 'end_view.dart';
 import 'phase_colours.dart';
 import 'workout_run.dart';
 
-/// Runs a Workout full-screen.
+/// Previews a Workout full-screen, then runs it when the athlete starts.
 class RunScreen extends StatefulWidget {
   const RunScreen({super.key, required this.workout, required this.getReady});
 
@@ -29,7 +29,7 @@ class _RunScreenState extends State<RunScreen> {
   static const _refresh = Duration(milliseconds: 100);
 
   late final AppServices _services;
-  late final WorkoutRun _run;
+  WorkoutRun? _run;
   Timer? _ticker;
 
   /// The instant up to which cues have been played.
@@ -39,12 +39,19 @@ class _RunScreenState extends State<RunScreen> {
   void initState() {
     super.initState();
     _services = AppServices.of(context);
-    _run = WorkoutRun(
-      workout: widget.workout,
-      startedAt: _services.clock.now(),
-      getReady: widget.getReady,
-    );
-    _cuesPlayedUpTo = _run.startedAt;
+  }
+
+  WorkoutRun _newRun(DateTime now) => WorkoutRun(
+    workout: widget.workout,
+    startedAt: now,
+    getReady: widget.getReady,
+  );
+
+  void _start() {
+    if (_run != null) return;
+    final now = _services.clock.now();
+    setState(() => _run = _newRun(now));
+    _cuesPlayedUpTo = now;
     unawaited(_services.keepAlive.start());
     _ticker = Timer.periodic(_refresh, (_) => _tick());
   }
@@ -53,18 +60,20 @@ class _RunScreenState extends State<RunScreen> {
     final now = _services.clock.now();
     _playCuesUpTo(now);
     setState(() {});
-    if (_run.stateAt(now).isDone) _endRun();
+    if (_run!.stateAt(now).isDone) _endRun();
   }
 
   /// No more cues or updates, and the phone returns to normal.
   void _endRun() {
-    _ticker?.cancel();
+    if (_ticker == null) return;
+    _ticker!.cancel();
+    _ticker = null;
     unawaited(_services.keepAlive.stop());
   }
 
   void _playCuesUpTo(DateTime now) {
     if (!now.isAfter(_cuesPlayedUpTo)) return;
-    _play(_run.cuesBetween(_cuesPlayedUpTo, now));
+    _play(_run!.cuesBetween(_cuesPlayedUpTo, now));
     _cuesPlayedUpTo = now;
   }
 
@@ -91,24 +100,30 @@ class _RunScreenState extends State<RunScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final state = _run.stateAt(_services.clock.now());
+    final now = _services.clock.now();
+    // Before Start, show the initial state at elapsed time zero without
+    // retaining a run, scheduling ticks or playing cues.
+    final state = (_run ?? _newRun(now)).stateAt(now);
     if (state.isDone) return EndView(workout: widget.workout, state: state);
     return _RunView(
       workout: widget.workout,
       state: state,
       onAction: _act,
       onStop: _stop,
+      onStart: _run == null ? _start : null,
     );
   }
 
   /// Passes the athlete's command to the run, then shows its effect, and
   /// plays the cues it causes, at once.
   void _act(RunAction action) {
+    final run = _run;
+    if (run == null) return;
     final now = _services.clock.now();
     _playCuesUpTo(now);
-    _play(_run.act(action, now));
+    _play(run.act(action, now));
     setState(() {});
-    if (_run.stateAt(now).isDone) _endRun();
+    if (run.stateAt(now).isDone) _endRun();
   }
 
   /// Abandons the run: no more cues or updates, even while the screen is
@@ -128,19 +143,22 @@ class _RunView extends StatelessWidget {
     required this.state,
     required this.onAction,
     required this.onStop,
+    required this.onStart,
   });
 
   final Workout workout;
   final RunState state;
   final ValueChanged<RunAction> onAction;
   final VoidCallback onStop;
+  final VoidCallback? onStart;
 
   @override
   Widget build(BuildContext context) {
     final bg = phaseColour(state.phase);
     final fg = textColourOn(bg);
     final display = WorkoutTypeDisplay.of(workout.params);
-    final canTap = state.actions.contains(RunAction.tap);
+    final isReady = onStart != null;
+    final canTap = !isReady && state.actions.contains(RunAction.tap);
     TextStyle text(double size, [FontWeight weight = FontWeight.w700]) =>
         TextStyle(color: fg, fontSize: size, fontWeight: weight);
 
@@ -164,9 +182,19 @@ class _RunView extends StatelessWidget {
                       children: [
                         const SizedBox(height: 12),
                         Text(
-                          _phaseLabel(state.phase),
+                          isReady ? 'READY' : _phaseLabel(state.phase),
                           style: text(24, FontWeight.w900),
                         ),
+                        if (isReady)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 48),
+                            child: Text(
+                              workout.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: text(16),
+                            ),
+                          ),
                         Expanded(
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -245,12 +273,14 @@ class _RunView extends StatelessWidget {
                       left: 4,
                       top: 4,
                       child: IconButton(
-                        tooltip: 'Stop',
+                        tooltip: isReady ? 'Close' : 'Stop',
                         icon: Icon(
                           Icons.close,
                           color: fg.withValues(alpha: 0.7),
                         ),
-                        onPressed: () => _confirmStop(context, onStop),
+                        onPressed: isReady
+                            ? onStop
+                            : () => _confirmStop(context, onStop),
                       ),
                     ),
                   ],
@@ -262,6 +292,7 @@ class _RunView extends StatelessWidget {
             workout: workout,
             actions: state.actions,
             onAction: onAction,
+            onStart: onStart,
             background: Color.lerp(bg, Colors.black, 0.25)!,
             foreground: fg,
           ),
@@ -278,6 +309,7 @@ class _ActionBand extends StatelessWidget {
     required this.workout,
     required this.actions,
     required this.onAction,
+    required this.onStart,
     required this.background,
     required this.foreground,
   });
@@ -285,6 +317,7 @@ class _ActionBand extends StatelessWidget {
   final Workout workout;
   final Set<RunAction> actions;
   final ValueChanged<RunAction> onAction;
+  final VoidCallback? onStart;
   final Color background;
   final Color foreground;
 
@@ -311,7 +344,26 @@ class _ActionBand extends StatelessWidget {
           child: SizedBox(
             height: 64,
             width: double.infinity,
-            child: buttons.isEmpty
+            child: onStart != null
+                ? FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: foreground,
+                      foregroundColor: background,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: onStart,
+                    icon: const Icon(Icons.play_arrow),
+                    label: const Text(
+                      'START',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  )
+                : buttons.isEmpty
                 ? Center(
                     child: Text(
                       workout.name,

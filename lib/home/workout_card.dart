@@ -6,18 +6,18 @@ import '../workout/workout.dart';
 import '../workout/workout_type_display.dart';
 
 /// A Workout on Home: its Workout Type and total time, name, parameters and
-/// the start of its Notes, with a Start button. Tapping anywhere on the card
-/// starts it too; [menu] holds the other actions.
+/// the start of its Notes, with a button to open the run screen. Tapping
+/// anywhere on the card opens it too; [menu] holds the other actions.
 class WorkoutCard extends StatelessWidget {
   const WorkoutCard({
     super.key,
     required this.workout,
-    required this.onStart,
+    required this.onOpen,
     required this.menu,
   });
 
   final Workout workout;
-  final VoidCallback onStart;
+  final VoidCallback onOpen;
   final Widget menu;
 
   @override
@@ -32,7 +32,7 @@ class WorkoutCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(20),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: onStart,
+        onTap: onOpen,
         child: IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -98,15 +98,15 @@ class WorkoutCard extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(0, 0, 12, 12),
                     child: IconButton.filled(
-                      tooltip: 'Start',
+                      tooltip: 'Open Workout',
                       iconSize: 32,
                       style: IconButton.styleFrom(
                         backgroundColor: colour,
                         foregroundColor: textColourOn(colour),
                         minimumSize: const Size(56, 56),
                       ),
-                      icon: const Icon(Icons.play_arrow),
-                      onPressed: onStart,
+                      icon: const Icon(Icons.arrow_forward),
+                      onPressed: onOpen,
                     ),
                   ),
                 ],
