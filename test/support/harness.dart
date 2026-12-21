@@ -214,14 +214,22 @@ Future<void> pickCount(WidgetTester tester, String label, String item) async {
   await tapDone(tester);
 }
 
-/// Taps a Workout on Home to start it. The run starts at the current fake
-/// instant; the route transition does not delay it.
-Future<void> startWorkout(WidgetTester tester, String name) async {
+/// Opens a Workout on Home and waits for the route transition to finish.
+Future<void> openWorkout(WidgetTester tester, String name) async {
   await tester.tap(find.text(name));
+  await tester.pumpAndSettle();
+}
+
+/// Starts an already open Workout at the current fake instant.
+Future<void> pressStart(WidgetTester tester) async {
+  await tester.tap(onRunScreen(find.text('START')));
   await tester.pump();
-  // The pushed route is offstage for its first frame (Hero measurement);
-  // a second frame at the same instant puts it on screen.
-  await tester.pump();
+}
+
+/// Opens a Workout and explicitly starts it.
+Future<void> startWorkout(WidgetTester tester, String name) async {
+  await openWorkout(tester, name);
+  await pressStart(tester);
 }
 
 /// Opens the ⋮ menu of the Workout named [name] on Home.

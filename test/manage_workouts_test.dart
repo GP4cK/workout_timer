@@ -245,12 +245,14 @@ void main() {
     expect(find.text('EMOM 12 min'), findsOneWidget);
   });
 
-  testWidgets('tapping the row body still starts the Workout', (tester) async {
+  testWidgets('tapping the row body opens the Workout without starting', (tester) async {
     await launchApp(tester);
     await createTabata(tester, name: 'Arm + core carver');
 
-    await startWorkout(tester, 'Arm + core carver');
+    await openWorkout(tester, 'Arm + core carver');
 
-    expect(find.text('GET READY'), findsOneWidget);
+    expect(find.text('READY'), findsOneWidget);
+    expect(find.text('START'), findsOneWidget);
+    expect(find.text('GET READY'), findsNothing);
   });
 }

@@ -90,14 +90,15 @@ void main() {
     expect(find.text('Burpees / squats'), findsOneWidget);
   });
 
-  testWidgets('the Start button on a card starts that Workout', (tester) async {
+  testWidgets('the Open Workout button on a card opens it without starting', (tester) async {
     await launchApp(tester);
     await createTabata(tester, name: 'Arm + core carver');
 
-    await tester.tap(find.byTooltip('Start'));
-    await tester.pump();
-    await tester.pump();
+    await tester.tap(find.byTooltip('Open Workout'));
+    await tester.pumpAndSettle();
 
-    expect(find.text('GET READY'), findsOneWidget);
+    expect(find.text('READY'), findsOneWidget);
+    expect(find.text('START'), findsOneWidget);
+    expect(find.text('GET READY'), findsNothing);
   });
 }

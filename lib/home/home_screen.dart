@@ -10,7 +10,7 @@ import '../workout/workout.dart';
 import '../workout/workout_store.dart';
 import 'workout_card.dart';
 
-/// The saved Workouts, as cards that start them.
+/// The saved Workouts, as cards that open their run screens.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -21,7 +21,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   List<Workout>? _workouts;
 
-  /// Loaded with the list, so starting a Workout needs no extra wait.
+  /// Loaded with the list, so opening a Workout needs no extra wait.
   Duration _getReady = defaultGetReady;
 
   @override
@@ -59,7 +59,7 @@ class _HomeScreenState extends State<HomeScreen> {
     await _reload();
   }
 
-  void _start(Workout workout) {
+  void _openWorkout(Workout workout) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => RunScreen(workout: workout, getReady: _getReady),
@@ -141,7 +141,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _card(Workout w) => WorkoutCard(
     workout: w,
-    onStart: () => _start(w),
+    onOpen: () => _openWorkout(w),
     menu: PopupMenuButton<_RowAction>(
       tooltip: 'More',
       icon: const Icon(Icons.more_vert),
